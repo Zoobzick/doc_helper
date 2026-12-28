@@ -16,7 +16,29 @@
   border-color: #ffc107 !important;
 }
 
-.input-error {
+.input-error, #act-form [aria-invalid="true"] {
   background-color: #f8d7da !important;   /* классический bootstrap danger */
   border-color: #dc3545 !important;
+}
+
+#act-submit-errors {
+  position: fixed;
+  z-index: 1040;
+  right: 1rem;
+  bottom: 1rem;
+  width: min(25rem, 100vw - 2rem);
+  max-height: 35vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1rem;
+  background: white;
+  color: #842029;
+  border-left: 4px solid #dc3545;
+  border-radius: .5rem;
+  box-shadow: 0 .4rem 1.8rem #1c273638;
+}
+
+#act-submit-errors.above-field {
+  top: 4.5rem;
+  bottom: auto;
 }

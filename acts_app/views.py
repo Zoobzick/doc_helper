@@ -2104,19 +2104,24 @@ class PassportsDatatableView(LoginRequiredMixin, PermissionRequiredMixin, View):
 def _act_error_summary(projects_form, act_form, material_fs, attach_fs):
     errors = []
 
-    def collect(section, form):
+    def collect(section, form, fallback):
         for name, messages in form.errors.items():
             label = form[name].label if name in form.fields else None
             location = f"{section} — {label}" if label else section
-            errors.extend((location, message) for message in messages)
+            target = form[name].auto_id if name in form.fields else fallback
+            errors.extend((location, message, target) for message in messages)
 
-    collect("Проекты", projects_form)
-    collect("Акт", act_form)
-    for section, formset in (("Материалы", material_fs), ("Документы", attach_fs)):
-        errors.extend((section, message) for message in formset.non_form_errors())
+    collect("Проекты", projects_form, "project-search")
+    collect("Акт", act_form, "id_work_end_date")
+    for section, formset, field in (
+        ("Материалы", material_fs, "manual_name"),
+        ("Документы", attach_fs, "doc_date"),
+    ):
+        fallback = f"id_{formset.prefix}-0-{field}"
+        errors.extend((section, message, fallback) for message in formset.non_form_errors())
         for index, row in enumerate(formset.forms, 1):
             if not row.cleaned_data.get("DELETE"):
-                collect(f"{section}, строка {index}", row)
+                collect(f"{section}, строка {index}", row, row[field].auto_id)
     return errors
 
 

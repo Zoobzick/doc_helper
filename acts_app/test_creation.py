@@ -70,7 +70,9 @@ class ActCreationTests(TestCase):
             **self.data, "number": "", "att-0-original_state": "99",
             "att-0-doc_no": "1" * 256,
         })
-        self.assertContains(response, "Акт не сохранён. Исправьте ошибки")
+        self.assertContains(response, 'data-target="id_number"')
+        self.assertContains(response, 'data-target="id_att-0-original_state"')
+        self.assertContains(response, 'data-target="id_att-0-doc_no"')
         self.assertContains(response, "Акт — № Акта")
         self.assertContains(response, "Документы, строка 1 — Статус оригинала")
         self.assertContains(response, "Документы, строка 1 — Номер документа")

@@ -64,16 +64,11 @@
                 <div id="act-recovery-status" class="small text-muted mb-2" role="status"></div>
             {% endif %}
 
-            {% if act_errors %}
-                <div class="alert alert-danger" role="alert" tabindex="-1" autofocus style="scroll-margin-top: 5rem">
-                    <strong>Акт не сохранён. Исправьте ошибки и повторите сохранение.</strong>
-                    <ul class="mb-0">
-                        {% for location, message in act_errors %}
-                            <li><b>{{ location }}</b> — {{ message }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            {% endif %}
+            <template id="act-server-errors">
+                {% for location, message, target in act_errors %}
+                    <span data-target="{{ target }}" data-location="{{ location }}">{{ message }}</span>
+                {% endfor %}
+            </template>
 
             <!-- ВЫБОР ПРОЕКТОВ -->
             <div class="card mb-3">
@@ -90,9 +85,6 @@
                         </div>
                     </div>
 
-                    {% if projects_form.projects.errors %}
-                        <div class="alert alert-danger mt-3">{{ projects_form.projects.errors }}</div>
-                    {% endif %}
 
                     <div class="row g-2 mt-3">
                         <div class="col-12 col-lg-6">
@@ -173,25 +165,16 @@
                                     <div class="col-6">
                                         <label class="form-label">{{ form.number.label }}</label>
                                         {{ form.number }}
-                                        {% if form.number.errors %}
-                                            <div class="invalid-feedback d-block">{{ form.number.errors }}</div>
-                                        {% endif %}
                                     </div>
 
                                     <div class="col-6">
                                         <label class="form-label">{{ form.act_date.label }}</label>
                                         {{ form.act_date }}
-                                        {% if form.act_date.errors %}
-                                            <div class="invalid-feedback d-block">{{ form.act_date.errors }}</div>
-                                        {% endif %}
                                     </div>
 
                                     <div class="col-12">
                                         <label class="form-label">{{ form.work_name.label }}</label>
                                         {{ form.work_name }}
-                                        {% if form.work_name.errors %}
-                                            <div class="invalid-feedback d-block">{{ form.work_name.errors }}</div>
-                                        {% endif %}
                                     </div>
                                 </div>
                             </div>
@@ -224,9 +207,6 @@
                             <div class="col-12">
                                 <label class="form-label">{{ form.work_norms_text.label }}</label>
                                 {{ form.work_norms_text }}
-                                {% if form.work_norms_text.errors %}
-                                    <div class="invalid-feedback d-block">{{ form.work_norms_text.errors }}</div>
-                                {% endif %}
                             </div>
 
 
@@ -312,9 +292,6 @@
                             </div>
                         </div>
 
-                        {% if material_formset.non_form_errors %}
-                            <div class="alert alert-danger mt-3">{{ material_formset.non_form_errors }}</div>
-                        {% endif %}
 
                         {{ material_formset.management_form }}
 
@@ -341,51 +318,30 @@
 
                                         <td>
                                             {{ f.manual_name }}
-                                            {% if f.manual_name.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.manual_name.errors }}</div>
-                                            {% endif %}
                                         </td>
 
                                         <td>
                                             {{ f.manual_doc_name }}
-                                            {% if f.manual_doc_name.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.manual_doc_name.errors }}</div>
-                                            {% endif %}
                                         </td>
 
                                         <td>
                                             {{ f.manual_doc_no }}
-                                            {% if f.manual_doc_no.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.manual_doc_no.errors }}</div>
-                                            {% endif %}
                                         </td>
 
                                         <td>
                                             {{ f.manual_doc_date }}
-                                            {% if f.manual_doc_date.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.manual_doc_date.errors }}</div>
-                                            {% endif %}
                                         </td>
 
                                         <td>
                                             {{ f.manual_doc_date_text }}
-                                            {% if f.manual_doc_date_text.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.manual_doc_date_text.errors }}</div>
-                                            {% endif %}
                                         </td>
 
                                         <td>
                                             {{ f.concrete_volume_m3 }}
-                                            {% if f.concrete_volume_m3.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.concrete_volume_m3.errors }}</div>
-                                            {% endif %}
                                         </td>
 
                                         <td>
                                             {{ f.sheets_count }}
-                                            {% if f.sheets_count.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.sheets_count.errors }}</div>
-                                            {% endif %}
                                         </td>
 
                                         <td class="text-end">
@@ -410,13 +366,6 @@
                                         </td>
                                     </tr>
 
-                                    {% if f.non_field_errors %}
-                                        <tr>
-                                            <td colspan="7">
-                                                <div class="alert alert-danger mb-2">{{ f.non_field_errors }}</div>
-                                            </td>
-                                        </tr>
-                                    {% endif %}
                                 {% endfor %}
                                 </tbody>
                             </table>
@@ -465,9 +414,6 @@
                             </button>
                         </div>
 
-                        {% if attachment_formset.non_form_errors %}
-                            <div class="alert alert-danger mt-3">{{ attachment_formset.non_form_errors }}</div>
-                        {% endif %}
 
                         {{ attachment_formset.management_form }}
 
@@ -512,20 +458,11 @@
                                                 {{ f.doc_date_to }}
                                             </div>
 
-                                            {% if f.doc_date.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.doc_date.errors }}</div>
-                                            {% endif %}
-                                            {% if f.doc_date_to.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.doc_date_to.errors }}</div>
-                                            {% endif %}
                                         </td>
 
 
                                         <td>
                                             {{ f.sheets_count }}
-                                            {% if f.sheets_count.errors %}
-                                                <div class="invalid-feedback d-block">{{ f.sheets_count.errors }}</div>
-                                            {% endif %}
                                         </td>
 
                                         <td class="text-end">
@@ -627,7 +564,6 @@
                     {{ form.is_draft }}
                     <label class="form-check-label" for="{{ form.is_draft.id_for_label }}">Черновик</label>
                 </div>
-                <div id="act-submit-errors" class="alert alert-danger" role="alert" hidden></div>
                 <div class="d-flex flex-wrap gap-2 align-items-center">
                     <button class="btn btn-success" type="submit">
                         {% if mode == "create" %}Создать{% else %}Сохранить{% endif %}
@@ -643,6 +579,15 @@
                 </div>
             </div>
         </form>
+        <aside id="act-submit-errors" hidden aria-label="Ошибки сохранения">
+            <button type="button" class="btn-close float-end" aria-label="Закрыть"></button>
+            <div role="alert" aria-atomic="true">
+                <strong>Акт не сохранён</strong>
+                <div class="fw-semibold mt-1" id="act-error-location"></div>
+                <div id="act-error-message"></div>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-danger mt-2" id="act-error-next"></button>
+        </aside>
     </section>
 
     <!-- МОДАЛКА ВЫБОРА ПАСПОРТА -->
@@ -1865,23 +1810,6 @@
                 else setState(input, "input-required");
             }
 
-            function markServerInvalids() {
-                document.querySelectorAll(".invalid-feedback.d-block").forEach(function (err) {
-                    const wrap = err.closest("td, .col-12, .col-6, .col-lg-3, .col-lg-6, .mb-2, .mb-3");
-                    if (!wrap) return;
-
-                    const input = wrap.querySelector('input:not([type="hidden"]), textarea, select');
-                    if (!input) return;
-
-                    input.classList.remove("input-required", "input-valid", "input-duplicate");
-                    input.classList.add("input-error");
-                });
-
-                document.querySelectorAll(".is-invalid").forEach(function (input) {
-                    input.classList.remove("input-required", "input-valid", "input-duplicate");
-                    input.classList.add("input-error");
-                });
-            }
 
             function updateMainFields() {
                 applyRequiredState(document.querySelector("#id_number"), true);
@@ -2037,25 +1965,106 @@
                 });
             }
 
-            function hasClientErrors() {
-                return activeClientErrors().length > 0;
-            }
-
             refreshAllStates();
-            markServerInvalids();
             window.__actsRefreshStates = refreshAllStates;
 
-            function clearServerError(el) {
-                el.classList?.remove("is-invalid");
-                const wrap = el.closest?.("td, .col-12, .col-6, .col-lg-3, .col-lg-6, .mb-2, .mb-3");
-                wrap?.querySelectorAll(".invalid-feedback.d-block").forEach(error => error.remove());
+            const form = document.getElementById("act-form");
+            const popup = document.getElementById("act-submit-errors");
+            const next = document.getElementById("act-error-next");
+            let issues = [];
+            let currentIssue;
+
+            function visible(el) {
+                return el && !el.disabled && !el.readOnly && el.getClientRects().length > 0;
+            }
+
+            function serverTarget(id) {
+                const field = document.getElementById(id);
+                if (visible(field)) return field;
+                const row = field?.closest("tr");
+                if (id.endsWith("-original_state") && row?.querySelector(".js-att-original-btn")) {
+                    return row.querySelector(".js-att-original-btn");
+                }
+                if (id === "id_att-0-doc_no") return document.getElementById("id_number");
+                return Array.from(row?.querySelectorAll("input, textarea, select, button") || []).find(visible)
+                    || document.getElementById("project-search");
+            }
+
+            function clientLocation(field) {
+                const cell = field.closest("td");
+                if (!cell) return field.parentElement.querySelector("label")?.textContent.trim() || "Акт";
+                const table = cell.closest("table");
+                const section = {"materials-table": "Материалы", "attachments-table": "Документы",
+                    approvalsTable: "Согласования"}[table.id];
+                const label = table.tHead.rows[0].cells[cell.cellIndex].textContent.trim();
+                return section + ", строка " + (cell.parentElement.sectionRowIndex + 1) + " — " + label;
+            }
+
+            function showIssue() {
+                issues = issues.filter(issue => visible(issue.field));
+                popup.hidden = !issues.length;
+                if (!issues.length) return;
+                currentIssue = issues[0];
+                const {field, location, message} = currentIssue;
+                document.getElementById("act-error-location").textContent = location;
+                document.getElementById("act-error-message").textContent = message;
+                next.hidden = issues.length < 2;
+                next.textContent = "Следующая ошибка (" + issues.length + ")";
+                field.focus({preventScroll: true});
+                field.scrollIntoView({behavior: "instant", block: "center", inline: "center"});
+                popup.classList.toggle("above-field", field.getBoundingClientRect().bottom > innerHeight * 0.62);
+            }
+
+            function showErrors(errors) {
+                for (const {field} of issues) field.removeAttribute("aria-invalid");
+                issues = errors;
+                for (const {field} of issues) field.setAttribute("aria-invalid", "true");
+                showIssue();
+            }
+
+            next.addEventListener("click", () => {
+                if (currentIssue && issues.length) issues.push(issues.shift());
+                showIssue();
+            });
+            popup.querySelector(".btn-close").addEventListener("click", () => popup.hidden = true);
+            document.addEventListener("keydown", e => {
+                if (e.key === "Escape") popup.hidden = true;
+            });
+
+            const serverErrors = document.getElementById("act-server-errors").content.children;
+            if (serverErrors.length) {
+                showErrors(Array.from(serverErrors, item => ({
+                    field: serverTarget(item.dataset.target),
+                    location: item.dataset.location,
+                    message: item.textContent
+                })));
+            }
+
+            function clearFieldError(el) {
+                el?.classList.remove("is-invalid");
+                el?.removeAttribute("aria-invalid");
+                const count = issues.length;
+                issues = issues.filter(issue => issue.field !== el && visible(issue.field));
+                if (issues.length === count) return;
+                if (!issues.length) popup.hidden = true;
+                else if (currentIssue === issues[0]) {
+                    next.hidden = issues.length < 2;
+                    next.textContent = "Следующая ошибка (" + issues.length + ")";
+                } else if (!popup.hidden) {
+                    currentIssue = null;
+                    // Не переводим фокус во время набора текста.
+                    document.getElementById("act-error-location").textContent = "";
+                    document.getElementById("act-error-message").textContent = "Осталось проверить полей: " + issues.length;
+                    next.hidden = false;
+                    next.textContent = "Перейти к ошибке";
+                }
             }
 
             document.addEventListener("input", function (e) {
                 const el = e.target;
                 if (!el) return;
                 duplicateTouched.add(el);
-                clearServerError(el);
+                clearFieldError(el);
 
                 updateMainFields();
 
@@ -2073,7 +2082,7 @@
                 const el = e.target;
                 if (!el) return;
                 duplicateTouched.add(el);
-                clearServerError(el);
+                clearFieldError(el);
 
                 updateMainFields();
 
@@ -2093,23 +2102,20 @@
                 );
                 if (!btn) return;
 
-                setTimeout(refreshAllStates, 0);
+                setTimeout(() => {
+                    refreshAllStates();
+                    clearFieldError();
+                }, 0);
             });
 
-            const form = document.getElementById("act-form");
-            form?.addEventListener("submit", function (e) {
+            form.addEventListener("submit", function (e) {
                 formWasSubmitted = true;
                 refreshAllStates();
-                const summary = document.getElementById("act-submit-errors");
-                summary.hidden = !hasClientErrors();
-
-                if (hasClientErrors()) {
-                    e.preventDefault();
-                    summary.textContent = "Акт не сохранён: проверьте выделенные поля.";
-                    const firstError = activeClientErrors().find(input => input.getClientRects().length > 0);
-                    firstError?.focus({preventScroll: true});
-                    (firstError || summary).scrollIntoView({behavior: "smooth", block: "center"});
-                }
+                const errors = activeClientErrors().map(field => ({
+                    field, location: clientLocation(field), message: "Заполните это поле."
+                }));
+                if (errors.length) e.preventDefault();
+                showErrors(errors);
             });
             document.addEventListener("click", function (e) {
                 const btn = e.target.closest(".js-duplicate-material");

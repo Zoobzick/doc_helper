@@ -486,7 +486,7 @@ class BaseActMaterialFormSet(BaseInlineFormSet):
             p = form.cleaned_data.get("passport")
             if p:
                 if p.pk in seen:
-                    raise ValidationError("Один и тот же паспорт нельзя добавить в акт дважды.")
+                    form.add_error("passport", "Один и тот же паспорт нельзя добавить в акт дважды.")
                 seen.add(p.pk)
 
     def save(self, commit=True):

@@ -16,6 +16,7 @@ const {chromium} = require('playwright');
         let showSuccess = false;
         await page.route('**/*', route => {
             const url = new URL(route.request().url());
+            if (url.pathname.endsWith('act_form.css')) return route.fulfill({contentType:'text/css', body:fs.readFileSync('static/assets/css/act_form.css','utf8')});
             if (url.pathname.endsWith('act-recovery.js')) return route.fulfill({contentType:'text/javascript', body:fs.readFileSync('static/assets/js/act-recovery.js','utf8')});
             if (route.request().resourceType() === 'document') {
                 if (showSuccess) {
@@ -24,7 +25,9 @@ const {chromium} = require('playwright');
                     const body = detail.slice(start, detail.indexOf('</script>',start) + 9).replace('{{ request.user.pk }}','99');
                     return route.fulfill({contentType:'text/html; charset=utf-8',body});
                 }
-                const body = serverError ? html.replace('id="id_number">', 'id="id_number"><div class="invalid-feedback d-block">Старая ошибка номера</div>') : html;
+                const body = serverError ? html
+                    .replace('<div id="projects-hidden-inputs">', '$&<input type="hidden" name="projects" value="1">')
+                    .replace('<template id="act-server-errors">', '$&<span data-target="id_number" data-location="Акт">Ошибка номера</span>') : html;
                 return route.fulfill({contentType:'text/html; charset=utf-8', body});
             }
             if (route.request().resourceType() === 'fetch') return route.fulfill({json:{results:[]}});
@@ -57,6 +60,16 @@ const {chromium} = require('playwright');
         await page.locator('#add-attachment').click();
         assert.equal(await submit(),true);
         assert.equal(await page.locator('#act-submit-errors').isVisible(),true);
+        assert.equal(await page.locator('#act-submit-errors').evaluate(el => getComputedStyle(el).position),'fixed');
+        assert.equal(await page.evaluate(() => document.activeElement.id),'id_att-1-title');
+        await page.keyboard.type('Протокол');
+        assert.equal(await page.evaluate(() => document.activeElement.id),'id_att-1-title');
+        await page.locator('#act-error-next').click();
+        assert.equal(await page.evaluate(() => document.activeElement.id),'id_att-1-doc_no');
+        await page.locator('#act-error-next').click();
+        assert.equal(await page.evaluate(() => document.activeElement.id),'id_att-1-doc_date');
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('#act-submit-errors').isVisible(),false);
         await page.locator('#attachments-table .attachment-row:not(.scheme-row) .js-remove-row').click();
         assert.equal(await submit(),false,'deleted attachment must not block submission');
         await page.locator('#add-material').click();
@@ -97,7 +110,10 @@ const {chromium} = require('playwright');
         await page.evaluate(() => localStorage.clear());
         serverError = true;
         await open();
+        assert.equal(await page.evaluate(() => document.activeElement.id),'id_number');
+        assert.equal(await page.locator('#act-error-message').textContent(),'Ошибка номера');
         await fill();
+        assert.equal(await page.locator('#act-submit-errors').isVisible(),false);
         assert.equal(await submit(),false,'corrected server error must allow retry');
         assert.equal(await page.locator('.invalid-feedback.d-block').count(),0);
         console.log('PASS: corrected server error no longer blocks retries');
