@@ -175,6 +175,7 @@ INSTALLED_APPS = [
     'health_app',
     'orgs_app',
     'acts_app',
+    'journals_app',
     'statistics_app',
     'backup_app',
     'transport_app',

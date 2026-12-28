@@ -533,6 +533,7 @@ class ActAttachmentForm(forms.ModelForm):
     class Meta:
         model = ActAttachment
         fields = ("title", "doc_no", "doc_date", "doc_date_to", "sheets_count", "file", "original_state")
+        labels = {"original_state": "Статус оригинала", "doc_no": "Номер документа"}
         widgets = {"doc_date": iso_date_widget(), "doc_date_to": iso_date_widget(),
                    "original_state": forms.HiddenInput(), }
 

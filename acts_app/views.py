@@ -18,6 +18,7 @@ from django.db import router, transaction
 from django.db.models import Q, Max
 from django.db.models.deletion import Collector, ProtectedError
 from django.http import HttpRequest, HttpResponse, JsonResponse, FileResponse
+from journals_app.selection import act_selection
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -2100,15 +2101,37 @@ class PassportsDatatableView(LoginRequiredMixin, PermissionRequiredMixin, View):
 # create/update
 # -------------------------
 
+def _act_error_summary(projects_form, act_form, material_fs, attach_fs):
+    errors = []
+
+    def collect(section, form):
+        for name, messages in form.errors.items():
+            label = form[name].label if name in form.fields else None
+            location = f"{section} — {label}" if label else section
+            errors.extend((location, message) for message in messages)
+
+    collect("Проекты", projects_form)
+    collect("Акт", act_form)
+    for section, formset in (("Материалы", material_fs), ("Документы", attach_fs)):
+        errors.extend((section, message) for message in formset.non_form_errors())
+        for index, row in enumerate(formset.forms, 1):
+            if not row.cleaned_data.get("DELETE"):
+                collect(f"{section}, строка {index}", row)
+    return errors
+
+
 class ActCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
     permission_required = "acts_app.add_act"
     template_name = "acts_app/act_form.html"
 
     def get(self, request: HttpRequest) -> HttpResponse:
+        return self.new_form(request, {}, {})
+
+    def new_form(self, request, initial, source):
         projects_form = ActProjectsForm()
         _set_projects_queryset_for_form(projects_form, selected_ids=[])
 
-        act_form = ActForm()
+        act_form = ActForm(initial=initial)
 
         material_fs = ActMaterialFormSet(prefix="mat", initial=[{}])
         attach_fs = ActAttachmentCreateFormSet(prefix="att", act_number="")
@@ -2122,6 +2145,7 @@ class ActCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 "material_formset": material_fs,
                 "attachment_formset": attach_fs,
                 "mode": "create",
+                **source,
                 "selected_projects": [],
                 "approval_items": [],
             },
@@ -2129,6 +2153,19 @@ class ActCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
     @transaction.atomic
     def post(self, request: HttpRequest) -> HttpResponse:
+        source = {}
+        if "journal_ids" in request.POST or "journal_source" in request.POST:
+            try:
+                rows, source = act_selection(request)
+            except ValueError:
+                messages.error(request, "Записи ОЖР изменились или недоступны. Выберите их заново.")
+                return redirect("journals:ojr")
+            if "journal_ids" in request.POST:
+                return self.new_form(request, {
+                    "work_name": rows[0].name if len(source["journal_names"]) == 1 else "",
+                    "work_start_date": rows[0].day,
+                    "work_end_date": rows[-1].day,
+                }, source)
         posted_ids = _parse_int_list(request.POST.getlist("projects"))
 
         projects_form = ActProjectsForm(request.POST)
@@ -2164,12 +2201,16 @@ class ActCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
                     "material_formset": material_fs,
                     "attachment_formset": attach_fs,
                     "mode": "create",
+                    "act_errors": _act_error_summary(projects_form, act_form, material_fs, attach_fs),
+                    **source,
                     "selected_projects": _selected_projects_for_render(posted_ids),
                     "approval_items": _approval_items_from_post(request),
                 },
             )
 
         act = act_form.save()
+        if source:
+            act.journal_entries.set(rows)
 
         if hasattr(act, "created_by_id") and not getattr(act, "created_by_id", None):
             act.created_by = request.user
@@ -2309,6 +2350,7 @@ class ActUpdateView(LoginRequiredMixin, PermissionRequiredMixin, View):
                     "material_formset": material_fs,
                     "attachment_formset": attach_fs,
                     "mode": "update",
+                    "act_errors": _act_error_summary(projects_form, act_form, material_fs, attach_fs),
                     "duplicate_highlight": request.GET.get("duplicated") == "1",
                     "selected_projects": _selected_projects_for_render(posted_ids),
                     "approval_items": _approval_items_from_post(request),

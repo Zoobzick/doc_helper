@@ -65,6 +65,17 @@ class ActCreationTests(TestCase):
         self.assertEqual(response.context["form"]["work_name"].value(), "Работы")
         self.assertContains(response, 'value="test-recovery-token"')
 
+    def test_summary_shows_hidden_errors_even_when_act_is_invalid(self):
+        response = self.client.post(self.url, {
+            **self.data, "number": "", "att-0-original_state": "99",
+            "att-0-doc_no": "1" * 256,
+        })
+        self.assertContains(response, "Акт не сохранён. Исправьте ошибки")
+        self.assertContains(response, "Акт — № Акта")
+        self.assertContains(response, "Документы, строка 1 — Статус оригинала")
+        self.assertContains(response, "Документы, строка 1 — Номер документа")
+        self.assertFalse(Act.objects.exists())
+
     def test_list_filters_only_drafts_and_combines_search(self):
         for number, status in [("draft-1", ActStatus.DRAFT), ("draft-2", ActStatus.DRAFT), ("ready", ActStatus.READY), ("final", ActStatus.FINAL)]:
             Act.objects.create(number=number, status=status, act_date=date(2026, 10, 21), work_name="Работы")

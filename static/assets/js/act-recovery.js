@@ -55,8 +55,11 @@
     try {
         const saved = read();
         if (saved?.version === 1 && Array.isArray(saved.fields) && form.dataset.bound !== "1") {
-            pending = saved;
-            offer.hidden = false;
+            const source = saved.fields.find(field => field.name === "journal_source")?.value;
+            if (source === form.elements.namedItem("journal_source")?.value) {
+                pending = saved;
+                offer.hidden = false;
+            }
         }
     } catch (_) {
         status.textContent = "Восстановление ввода недоступно в этом браузере.";

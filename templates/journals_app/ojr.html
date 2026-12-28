@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Общий журнал работ{% endblock %}
+{% block extra_css %}
+<style>
+#ojr-dialog {width:min(680px,96vw); border:0; border-radius:var(--bs-border-radius-lg); color:inherit}
+#ojr-dialog::backdrop {background:rgba(0,0,0,.5)}
+#ojr-dialog .modal-body {overflow-y:auto}
+#summary:not(:empty) {margin-top:.5rem}
+#editor {max-height:90dvh}
+#ojr-actions {border:1px solid rgba(0,0,0,.08); border-radius:.75rem; padding:.75rem; box-shadow:0 2px 10px rgba(0,0,0,.04)}
+@media(min-width:768px) and (min-height:600px) {
+    .ojr-filter {position:sticky; top:70px; z-index:990}
+}
+#ojr-table {table-layout:fixed}
+#ojr-table th:first-child {width:9rem}
+#ojr-table tbody tr {cursor:pointer}
+#ojr-table time {white-space:nowrap; font-variant-numeric:tabular-nums}
+#ojr-table .work {overflow-wrap:anywhere; white-space:pre-line; flex:1; min-width:0}
+#ojr-table .icon-action {width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; padding:0}
+#ojr-table .table-active > td {--bs-table-bg-state:var(--bs-primary-bg-subtle)}
+@media(max-width:575px) {
+    .ojr-toolbar > *, .ojr-toolbar .dropdown-toggle {font-size:.875rem; padding-inline:.5rem}
+    .ojr-toolbar .dropdown {padding:0}
+    .ojr-selection > button {flex:1 1 calc(50% - .25rem); padding-inline:.25rem}
+    #editor .row > label {flex-basis:100%}
+    #editor .btn {font-size:.875rem}
+    #ojr-table th:first-child {width:6.5rem}
+    #ojr-table time {display:block; font-size:.875rem}
+    #ojr-table .work {flex-basis:100%}
+    #ojr-actions .btn {font-size:.875rem}
+}
+</style>
+{% endblock %}
+{% block content %}
+<div class="pagetitle">
+    <h1 class="mb-1">Общий журнал работ</h1>
+    <nav aria-label="Навигация">
+        <ol class="breadcrumb mb-0">
+            <li class="breadcrumb-item"><a href="/">Главная</a></li>
+            <li class="breadcrumb-item">Журналы</li>
+            <li class="breadcrumb-item active" aria-current="page">ОЖР</li>
+        </ol>
+    </nav>
+</div>
+<section class="section">
+<div class="card"><div class="card-body pt-3">
+    <div class="ojr-toolbar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <div class="dropdown">
+            <button type="button" class="btn btn-outline-success dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                <i class="bi bi-file-earmark-excel"></i> Экспорт XLSX
+            </button>
+            <ul class="dropdown-menu">
+                <li class="dropdown-header">Весь журнал</li>
+                <li><a class="dropdown-item" href="{% url 'journals:export' %}">Сначала новые даты</a></li>
+                <li><a class="dropdown-item" href="{% url 'journals:export' %}?order=asc">Сначала ранние даты</a></li>
+            </ul>
+        </div>
+        {% if perms.journals_app.add_entry %}
+            <button id="new-entry" class="btn btn-success"><i class="bi bi-plus-circle me-1"></i>Добавить<span class="d-none d-sm-inline"> записи</span></button>
+        {% endif %}
+    </div>
+    <div class="ojr-filter bg-body py-2 mb-3">
+        <form id="ojr-actions" method="post" action="{% url 'acts_app:act_create' %}">
+            {% csrf_token %}
+            <input type="hidden" name="journal_ids">
+            <div class="d-flex gap-2 mb-2">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" id="query" class="form-control" autocomplete="off"
+                           aria-label="Поиск по дате или наименованию работ" placeholder="Поиск по дате или наименованию работ">
+                </div>
+                <button type="button" class="btn btn-outline-secondary" id="reset-query">Сброс</button>
+            </div>
+            <div class="ojr-selection d-flex flex-wrap align-items-stretch gap-2">
+                <button type="button" class="btn btn-outline-primary" id="all" aria-label="Выбрать все найденные">Выбрать все<span class="d-none d-sm-inline"> найденные</span></button>
+                <button type="button" class="btn btn-outline-primary" id="same" aria-label="Выбрать одинаковые" disabled><span class="d-none d-sm-inline">Выбрать одинаковые</span><span class="d-sm-none">Одинаковые</span></button>
+                <button type="button" class="btn btn-outline-secondary" id="clear" disabled>Снять выделение</button>
+                {% if perms.acts_app.add_act %}
+                    <button type="submit" class="btn btn-primary ms-auto" disabled id="create-act">
+                        <i class="bi bi-file-earmark-plus me-1"></i>Создать акт
+                    </button>
+                {% endif %}
+            </div>
+            <div id="summary" class="small text-muted" aria-live="polite"></div>
+        </form>
+    </div>
+    <table id="ojr-table" class="table table-striped table-bordered align-middle">
+        <thead class="text-center"><tr><th scope="col">Дата</th><th scope="col">Наименование работ</th></tr></thead>
+        <tbody></tbody>
+    </table>
+    <p id="empty" class="text-center text-muted py-4" hidden></p>
+    <nav aria-label="Страницы журнала" id="ojr-pages">
+        <ul class="pagination justify-content-center mb-0">
+            <li class="page-item"><button class="page-link" id="prev">Назад</button></li>
+            <li class="page-item disabled"><span class="page-link" id="results"></span></li>
+            <li class="page-item"><button class="page-link" id="next">Вперёд</button></li>
+        </ul>
+    </nav>
+</div></div>
+</section>
+<template id="tools">
+    {% if perms.journals_app.change_entry %}
+        <button class="btn btn-sm btn-outline-secondary icon-action" data-action="edit" title="Редактировать" aria-label="Редактировать"><i class="bi bi-pencil"></i></button>
+    {% endif %}
+    {% if perms.journals_app.add_entry %}
+        <button class="btn btn-sm btn-outline-warning icon-action" data-action="copy" title="Создать на основании" aria-label="Создать на основании"><i class="bi bi-files"></i></button>
+    {% endif %}
+    {% if perms.journals_app.delete_entry %}
+        <button class="btn btn-sm btn-outline-danger icon-action" data-action="delete" title="Удалить строку" aria-label="Удалить строку"><i class="bi bi-trash"></i></button>
+    {% endif %}
+</template>
+<dialog id="ojr-dialog" class="shadow p-0" aria-labelledby="editor-title">
+<form id="editor" class="d-flex flex-column" action="{% url 'journals:add' %}" method="post">
+    {% csrf_token %}
+    <div class="d-flex align-items-center p-3 border-bottom">
+        <h5 class="modal-title mb-0 me-auto" id="editor-title"></h5>
+        <button type="button" class="btn-close" aria-label="Закрыть"></button>
+    </div>
+    <div class="modal-body p-3">
+    <label class="form-label" for="work">Наименование работ</label>
+    <textarea id="work" class="form-control mb-3" name="name" rows="3" maxlength="512" required autofocus
+        placeholder="Например, Гидроизоляция плиты перекрытия Пм-1…"></textarea>
+    <fieldset id="editing" disabled hidden>
+        <label class="form-label">Дата<input type="date" class="form-control" name="day" required></label>
+        <br><label class="mb-2"><input type="checkbox" class="form-check-input" id="whole" name="whole">
+            Изменить наименование во всей группе (<span id="size"></span>)
+        </label>
+    </fieldset>
+    <fieldset id="adding">
+        <label id="water-option" hidden class="mb-2">
+            <input type="checkbox" class="form-check-input" name="waterproofing"> Указать слои и защиту гидроизоляции
+        </label>
+        <fieldset id="layers" hidden disabled>
+            <p class="small text-muted mb-2">Отметьте выполненные работы. В журнал попадут только выбранные строки.</p>
+            {% for key, title in layers.items %}
+                <div class="border rounded p-2 mb-2">
+                    <label class="w-100">
+                        <input type="checkbox" name="layer" class="form-check-input me-1" value="{{ key }}" data-title="{{ title }}">
+                        {{ title }}
+                    </label>
+                    <fieldset hidden disabled class="mt-2">
+                        <textarea class="form-control" name="{{ key }}-name" aria-label="Наименование — {{ title }}" rows="2" maxlength="512" required></textarea>
+                        <div class="row g-2 mt-0">
+                            <label class="col">Начало<input class="form-control" type="date" name="{{ key }}-start" required></label>
+                            <label class="col">Окончание<input class="form-control" type="date" name="{{ key }}-end" required></label>
+                        </div>
+                    </fieldset>
+                </div>
+            {% endfor %}
+        </fieldset>
+        <fieldset id="main-period">
+            <div class="row g-2 mb-3">
+                <label class="col">Начало работ<input class="form-control" type="date" name="start" required></label>
+                <label class="col">Окончание работ<input class="form-control" type="date" name="end" required></label>
+            </div>
+        </fieldset>
+        <label id="steel-option" hidden><input type="checkbox" name="reinforce" class="form-check-input"> Добавить армирование</label>
+        <fieldset id="steel" class="bg-light rounded p-3 mt-2" hidden disabled>
+            <div class="row g-2 mb-2">
+                <label class="col-sm-3">Дней<input type="number" id="duration" class="form-control" value="1" min="1" max="366" required></label>
+                <label class="col">Начало<input class="form-control" type="date" name="steel-start" required></label>
+                <label class="col">Окончание<input class="form-control" type="date" name="steel-end" required></label>
+            </div>
+            <label class="d-block">Наименование работ по армированию
+                <textarea class="form-control" name="steel-name" rows="3" maxlength="512" required></textarea>
+            </label>
+        </fieldset>
+        <p class="small text-muted mt-2 mb-0" id="count"></p>
+    </fieldset>
+    </div>
+    <div class="text-danger px-3" id="error" role="alert"></div>
+    <div class="d-flex flex-wrap gap-2 justify-content-end border-top p-3">
+        <button type="button" id="cancel" class="btn btn-outline-secondary me-auto">Отмена</button>
+        <button id="again" class="btn btn-outline-primary">Сохранить и добавить ещё</button>
+        <button class="btn btn-primary">Сохранить</button>
+    </div>
+</form>
+</dialog>
+{{ entries|json_script:"journal-data" }}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'assets/js/ojr.js' %}"></script>{% endblock %}

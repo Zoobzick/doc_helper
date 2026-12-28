@@ -44,6 +44,17 @@
               {% if duplicate_highlight %}data-duplicate-highlight="1"{% endif %}>
             {% csrf_token %}
             {% if mode == "create" %}
+                {% if journal_source %}
+                    <input type="hidden" name="journal_source" value="{{ journal_source }}">
+                    <div class="alert {% if journal_names|length > 1 %}alert-warning{% else %}alert-info{% endif %}">
+                        Из ОЖР выбрано записей — {{ journal_count }}.
+                        {% if journal_names|length > 1 %}
+                            Работы различаются. Укажите общее наименование или измените выбор в журнале.
+                            <ul>{% for name in journal_names %}<li>{{ name }}</li>{% endfor %}</ul>
+                        {% endif %}
+                        <a href="{% url 'journals:ojr' %}">Вернуться в ОЖР</a>
+                    </div>
+                {% endif %}
                 <input type="hidden" name="recovery_token" value="{{ request.POST.recovery_token|default:'' }}">
                 <div id="act-recovery-offer" class="alert alert-info" hidden>
                     Есть незавершённое заполнение акта в этом браузере.
@@ -53,11 +64,15 @@
                 <div id="act-recovery-status" class="small text-muted mb-2" role="status"></div>
             {% endif %}
 
-            {% if projects_form.non_field_errors %}
-                <div class="alert alert-danger">{{ projects_form.non_field_errors }}</div>
-            {% endif %}
-            {% if form.non_field_errors %}
-                <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% if act_errors %}
+                <div class="alert alert-danger" role="alert" tabindex="-1" autofocus style="scroll-margin-top: 5rem">
+                    <strong>Акт не сохранён. Исправьте ошибки и повторите сохранение.</strong>
+                    <ul class="mb-0">
+                        {% for location, message in act_errors %}
+                            <li><b>{{ location }}</b> — {{ message }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
             {% endif %}
 
             <!-- ВЫБОР ПРОЕКТОВ -->
