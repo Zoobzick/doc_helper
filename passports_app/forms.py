@@ -53,6 +53,8 @@ class PassportUploadForm(forms.Form):
     action = forms.CharField(required=False, widget=forms.HiddenInput())
 
     def clean_file(self):
+        if hasattr(self.files, "getlist") and len(self.files.getlist(self.add_prefix("file"))) > 1:
+            raise forms.ValidationError("Выберите один файл или упакуйте несколько паспортов в ZIP.")
         f = self.cleaned_data["file"]
         ext = os.path.splitext(f.name)[1].lower().lstrip(".")
         if ext not in (ALLOWED_FILE_EXTS | ALLOWED_ARCHIVE_EXTS):

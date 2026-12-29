@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="pagetitle"><h1>Очистка реестра «{{ title }}»</h1></div>
+<section class="card col-xl-8">
+  <div class="card-body pt-4">
+    {% if error %}<p role="alert" class="alert alert-danger">{{ error }}</p>{% endif %}
+    {% if count %}
+      <p class="alert alert-warning">Удаление затронет весь реестр. Фильтры и поиск не действуют.
+        Отменить удаление через приложение нельзя.</p>
+      <p>Записей к удалению — <strong>{{ count }}</strong>{% if has_revisions %}.
+        Вместе с ними будут удалены ревизии — <strong>{{ revision_count }}</strong>{% endif %}.</p>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="snapshot" value="{{ snapshot }}">
+        <label for="confirmation" class="form-label">Для подтверждения введите «{{ title }}»</label>
+        <input required autocomplete="off" class="form-control mb-3" name="confirmation" id="confirmation">
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-outline-secondary" href="{% url list_url %}">Отмена</a>
+          <button class="btn btn-danger" type="submit">Очистить весь реестр «{{ title }}»</button>
+        </div>
+      </form>
+    {% else %}
+      <p>Реестр пуст.</p><a href="{% url list_url %}">Вернуться к списку</a>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

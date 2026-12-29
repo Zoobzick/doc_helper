@@ -1,0 +1,173 @@
+/* Shared by registries and their edit forms. Loaded after vendor styles. */
+.dh-shell #main {
+    --control-border: #77889e;
+    --control-height: 38px;
+    --bs-secondary-color: var(--muted);
+    --bs-heading-color: var(--ink);
+}
+#main .pagetitle { margin-bottom: 16px; }
+#main .breadcrumb { margin: 0; }
+#main .card-body { padding: 18px 20px; min-width: 0; }
+#main .card-title { padding: 0; margin-bottom: 16px; font-size: 1.05rem; }
+#main .card-title + p { margin-top: 4px; }
+#main .form-label { margin-bottom: 5px; font-size: .85rem; font-weight: 600; }
+#main :is(.form-control,.form-select,.input-group-text) {
+    font-size: .9rem;
+    color: var(--ink);
+    border-color: var(--control-border);
+    min-height: var(--control-height);
+}
+#main :is(.form-control,.form-select)::placeholder { color: var(--muted); }
+#main .form-check-input:not(:checked) { border-color: var(--control-border); }
+#main .form-check-input:checked { background-color: var(--primary); border-color: var(--primary); }
+#main .btn:not(.btn-sm) { font-size: .9rem; min-height: var(--control-height); align-content: center; }
+#main .btn-outline-primary {
+    --bs-btn-color: var(--primary);
+    --bs-btn-border-color: var(--primary);
+    --bs-btn-hover-bg: var(--primary);
+}
+#main .btn-outline-secondary { --bs-btn-color: var(--muted); }
+#main :focus-visible { outline: 3px solid #804200; outline-offset: 2px; }
+#main :is(input, select, textarea, button, a) { scroll-margin-block: 84px; }
+#main .select2-container:not(.select2-container--open), #main select + .select2-container { width: 100% !important; min-width: 0; }
+#main .select2-selection--single {
+    height: var(--control-height);
+    border: 1px solid var(--control-border);
+    border-radius: 6px;
+}
+#main .select2-selection--single .select2-selection__rendered {
+    line-height: calc(var(--control-height) - 2px);
+    padding-inline: 12px 28px;
+    color: var(--ink);
+}
+#main .select2-selection__placeholder { color: var(--muted); }
+#main .select2-selection__arrow { height: calc(var(--control-height) - 2px); right: 6px; }
+#main .modal-content { border: 0; border-radius: 10px; }
+#main .modal-title { font-size: 1.1rem; font-weight: 600; }
+
+/* Tables and pagination */
+#main .table {
+    --bs-table-color: var(--ink);
+    --bs-table-border-color: var(--line);
+    margin-bottom: 0;
+    font-size: .875rem;
+}
+#main .table > thead > tr > th {
+    background-color: #edf2f8;
+    color: var(--ink);
+    font-size: .84rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+#main .table > tbody > tr > td { padding: 7px 10px; }
+#main .table > tbody > tr:hover > td { --bs-table-bg-state: #f3f7fd; }
+#main .table .btn-sm { min-width: 32px; min-height: 32px; align-content: center; }
+#main .table .btn-outline-warning {
+    --bs-btn-color: #804200;
+    --bs-btn-border-color: #af6e18;
+}
+#main .pagination { flex-wrap: wrap; gap: 3px; --bs-pagination-active-bg: var(--primary); }
+#main .pagination .page-link { border-radius: 5px; font-size: .875rem; }
+#main .dataTables_wrapper > .row { margin-inline: 0; row-gap: 8px; align-items: center; }
+#main .dataTables_wrapper > .row > * { padding-inline: 0; }
+#main .dataTables_wrapper > .row:first-child { margin-bottom: 8px; }
+#main .dataTables_wrapper > .row:last-child { margin-top: 10px; }
+#main .dataTables_wrapper .dataTables_info { padding-top: 0; color: var(--muted); }
+#main .dataTables_filter input { width: clamp(190px, 24vw, 360px); max-width: 100%; }
+#main .project-code-link { color: var(--primary); font-weight: 600; }
+#main .project-code-link:hover { text-decoration: underline; }
+.registry-status {
+    display: inline-block;
+    background: #fff0d3;
+    color: #804200;
+    border-radius: 5px;
+    padding: 3px 7px;
+    font-size: .78rem;
+    line-height: 1.35;
+    font-weight: 600;
+}
+.registry-status.is-ok { background: #e2f5ee; color: #116349; }
+
+/* Act type, filters and fixed action columns */
+#main .act-types .btn { border-color: var(--line); font-weight: 600; }
+#main .act-types .btn[aria-current] { background: #e8f1ff; color: var(--primary); }
+.acts-filter-sticky { background: white; padding-block: 8px; }
+.act-filter-grid {
+    display: grid;
+    grid-template-columns: 1.3fr 1fr minmax(155px,.7fr) minmax(155px,.7fr);
+    gap: 12px;
+    align-items: center;
+}
+.act-filter-grid > div { min-width: 0; }
+.act-filter-actions { grid-column: -3 / -1; justify-self: end; }
+.act-filter-grid .form-switch { margin: 0; }
+#main .acts-table { table-layout: fixed; min-width: 845px; }
+.acts-col-num, .aook-col-num { width: 18%; }
+.acts-col-date, .aook-col-date { width: 106px; }
+.acts-col-project, .aook-col-project { width: 21%; }
+.acts-col-actions { width: 190px; }
+.aook-col-actions { width: 146px; }
+.acts-table .registry-status { margin-top: 3px; }
+@media (min-width: 992px) and (min-height: 740px) {
+    .acts-filter-sticky { position: sticky; top: 60px; z-index: 1010; border-bottom: 1px solid var(--line); }
+    #main .acts-table :focus { scroll-margin-top: 215px; }
+}
+@media (max-width: 991.98px) {
+    .act-filter-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .act-filter-actions { grid-column: 2; }
+}
+@media (max-width: 575.98px) {
+    #main .card-body { padding: 14px 12px; }
+    .act-filter-grid { gap: 10px 6px; }
+    .act-filter-grid > div { grid-column: 1 / -1; }
+    .act-filter-grid > .act-date { grid-column: span 1; }
+    #main .act-filter-grid input[type=date] { padding-inline: 4px; min-width: 0; font-size: .82rem; }
+    #main .act-filter-actions { justify-self: stretch; }
+    .act-filter-actions > * { flex: 1; }
+    #main .dataTables_filter input { width: 65%; }
+}
+
+@media (max-width: 767.98px) {
+    #main .section > .row { --bs-gutter-x: 1rem; }
+    #main .acts-table, #main .acts-table tbody { display: block; min-width: 0; }
+    #main .acts-table colgroup { display: none; }
+    #main .acts-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    #main .acts-table tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0,1fr) auto;
+        padding-block: 12px;
+        border-top: 1px solid var(--line);
+        gap: 7px;
+    }
+    #main .acts-table tbody td { border: 0; padding: 0; min-width: 0; }
+    #main .acts-table td:nth-child(n+3), #main .acts-table td[colspan] { grid-column: 1 / -1; }
+    #main .acts-table td:nth-child(2) { color: var(--muted); }
+    #main .acts-table td:nth-child(4)::before { content: "Шифр проекта"; color: var(--muted); font-size: .8rem; }
+    #main .acts-table td:nth-child(4) { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+    #main .acts-table td:nth-child(5) { text-align: left !important; }
+    #main .acts-table .icon-action { width: 40px; height: 40px; }
+    #main .acts-table .works-clip { display: block; overflow-wrap: anywhere; }
+    #main .acts-table .project-item { white-space: normal; overflow-wrap: anywhere; }
+}
+
+.registry-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    padding: 18px 12px;
+    gap: 3px;
+    border: 1px dashed var(--control-border);
+    border-radius: 8px;
+    color: var(--primary);
+    background: #f7faff;
+    overflow-wrap: anywhere;
+}
+.registry-upload .bi { font-size: 1.4rem; }
+.registry-upload:is(:hover, :focus-visible, .bg-light) { border-color: var(--primary); background: #e8f1ff; }

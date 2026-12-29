@@ -1,6 +1,12 @@
 {% extends 'base_empty.html' %}
 {% load static %}
 
+{% block body_attributes %} class="dh-shell"{% endblock %}
+{% block shell_assets %}
+    <link rel="stylesheet" href="{% static 'assets/css/workspace.css' %}">
+    <script defer src="{% static 'assets/js/workspace.js' %}"></script>
+{% endblock %}
+
 {% block main %}
     {% include 'header.html' %}
 
@@ -8,7 +14,7 @@
 
     {% include 'components/messages.html' %}
 
-    <main id="main" class="main">
+    <main id="main" class="main" tabindex="-1">
         {% block content %}
             {% block breadcrumbs %}
 
@@ -19,7 +25,7 @@
     {% include 'footer.html' %}
 
     <a href="#"
-       class="back-to-top d-flex align-items-center justify-content-center"><i
+       aria-label="Наверх" class="back-to-top d-flex align-items-center justify-content-center"><i
             class="bi bi-arrow-up-short"></i>
     </a>
 {% endblock main %}

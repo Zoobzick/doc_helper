@@ -5,6 +5,10 @@
     {% if object %}Редактирование организации{% else %}Создание организации{% endif %}
 {% endblock %}
 
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
 
     <div class="pagetitle">
@@ -42,7 +46,7 @@
                     <div class="row g-3">
 
                         <div class="col-md-6">
-                            <label class="form-label">{{ form.short_name.label }}</label>
+                            <label class="form-label" for="{{ form.short_name.id_for_label }}">{{ form.short_name.label }}</label>
                             {{ form.short_name }}
                             {% for e in form.short_name.errors %}
                                 <div class="invalid-feedback d-block">{{ e }}</div>
@@ -50,7 +54,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label">{{ form.full_name.label }}</label>
+                            <label class="form-label" for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }}</label>
                             {{ form.full_name }}
                             {% for e in form.full_name.errors %}
                                 <div class="invalid-feedback d-block">{{ e }}</div>
@@ -58,7 +62,7 @@
                         </div>
 
                         <div class="col-md-4">
-                            <label class="form-label">{{ form.ogrn.label }}</label>
+                            <label class="form-label" for="{{ form.ogrn.id_for_label }}">{{ form.ogrn.label }}</label>
                             {{ form.ogrn }}
                             {% for e in form.ogrn.errors %}
                                 <div class="invalid-feedback d-block">{{ e }}</div>
@@ -66,23 +70,25 @@
                         </div>
 
                         <div class="col-md-4">
-                            <label class="form-label">{{ form.inn.label }}</label>
+                            <label class="form-label" for="{{ form.inn.id_for_label }}">{{ form.inn.label }}</label>
                             {{ form.inn }}
                             {% for e in form.inn.errors %}
                                 <div class="invalid-feedback d-block">{{ e }}</div>
                             {% endfor %}
                         </div>
 
+                        {% if form.index %}
                         <div class="col-md-4">
-                            <label class="form-label">{{ form.index.label }}</label>
+                            <label class="form-label" for="{{ form.index.id_for_label }}">{{ form.index.label }}</label>
                             {{ form.index }}
                             {% for e in form.index.errors %}
                                 <div class="invalid-feedback d-block">{{ e }}</div>
                             {% endfor %}
                         </div>
+                        {% endif %}
 
                         <div class="col-md-12">
-                            <label class="form-label">{{ form.address.label }}</label>
+                            <label class="form-label" for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
                             {{ form.address }}
                             {% for e in form.address.errors %}
                                 <div class="invalid-feedback d-block">{{ e }}</div>
@@ -90,7 +96,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label">{{ form.tel_fax.label }}</label>
+                            <label class="form-label" for="{{ form.tel_fax.id_for_label }}">{{ form.tel_fax.label }}</label>
                             {{ form.tel_fax }}
                             {% for e in form.tel_fax.errors %}
                                 <div class="invalid-feedback d-block">{{ e }}</div>
@@ -117,19 +123,19 @@
                         <div class="row g-3">
                             {% if form.sro %}
                                 <div class="col-md-4">
-                                    <label class="form-label">{{ form.sro.label }}</label>
+                                    <label class="form-label" for="{{ form.sro.id_for_label }}">{{ form.sro.label }}</label>
                                     {{ form.sro }}
                                 </div>
                             {% endif %}
                             {% if form.sro_ogrn %}
                                 <div class="col-md-4">
-                                    <label class="form-label">{{ form.sro_ogrn.label }}</label>
+                                    <label class="form-label" for="{{ form.sro_ogrn.id_for_label }}">{{ form.sro_ogrn.label }}</label>
                                     {{ form.sro_ogrn }}
                                 </div>
                             {% endif %}
                             {% if form.sro_inn %}
                                 <div class="col-md-4">
-                                    <label class="form-label">{{ form.sro_inn.label }}</label>
+                                    <label class="form-label" for="{{ form.sro_inn.id_for_label }}">{{ form.sro_inn.label }}</label>
                                     {{ form.sro_inn }}
                                 </div>
                             {% endif %}
@@ -159,28 +165,28 @@
 
                             <div class="row g-3 mb-2">
                                 <div class="col-md-3">
-                                    <label class="form-label">{{ f.kind.label }}</label>
+                                    <label class="form-label" for="{{ f.kind.id_for_label }}">{{ f.kind.label }}</label>
                                     {{ f.kind }}
                                     {% for e in f.kind.errors %}
                                         <div class="text-danger small">{{ e }}</div>{% endfor %}
                                 </div>
 
                                 <div class="col-md-3">
-                                    <label class="form-label">{{ f.sro_name.label }}</label>
+                                    <label class="form-label" for="{{ f.sro_name.id_for_label }}">{{ f.sro_name.label }}</label>
                                     {{ f.sro_name }}
                                     {% for e in f.sro_name.errors %}
                                         <div class="text-danger small">{{ e }}</div>{% endfor %}
                                 </div>
 
                                 <div class="col-md-3">
-                                    <label class="form-label">{{ f.sro_ogrn.label }}</label>
+                                    <label class="form-label" for="{{ f.sro_ogrn.id_for_label }}">{{ f.sro_ogrn.label }}</label>
                                     {{ f.sro_ogrn }}
                                     {% for e in f.sro_ogrn.errors %}
                                         <div class="text-danger small">{{ e }}</div>{% endfor %}
                                 </div>
 
                                 <div class="col-md-3">
-                                    <label class="form-label">{{ f.sro_inn.label }}</label>
+                                    <label class="form-label" for="{{ f.sro_inn.id_for_label }}">{{ f.sro_inn.label }}</label>
                                     {{ f.sro_inn }}
                                     {% for e in f.sro_inn.errors %}
                                         <div class="text-danger small">{{ e }}</div>{% endfor %}

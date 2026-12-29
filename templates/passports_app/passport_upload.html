@@ -58,10 +58,10 @@
                                             <div class="text-muted small">или кликните, чтобы выбрать</div>
                                         </div>
 
-                                        <div id="uploadStatus" class="mt-3"></div>
+                                        <div id="uploadStatus" role="status" class="mt-3"></div>
 
                                         {% if form.file.errors %}
-                                            <div class="text-danger small mt-2">{{ form.file.errors }}</div>
+                                            <div id="fileErrors" role="alert" class="text-danger small mt-2">{{ form.file.errors }}</div>
                                         {% endif %}
 
                                         <div class="form-text mt-2" id="hintSingle">
@@ -74,7 +74,7 @@
 
                                         <hr class="my-4">
 
-                                        <!-- ОДНА форма на обе вкладки, URL тот же -->
+
                                         <form method="post" enctype="multipart/form-data" id="passportForm">
                                             {% csrf_token %}
 
@@ -98,25 +98,25 @@
                                                 <div class="row g-3">
 
                                                     <div class="col-12">
-                                                        <label class="form-label">{{ form.material.label }}</label>
-                                                        <input type="text" name="material" class="form-control"
+                                                        <label class="form-label" for="{{ form.material.id_for_label }}">{{ form.material.label }}</label>
+                                                        <input type="text" name="material" id="id_material" class="form-control"
                                                                placeholder="Напр.: Труба 45х3"
                                                                list="materialsList"
                                                                value="{{ form.material.value|default_if_none:'' }}">
                                                     </div>
 
                                                     <div class="col-12">
-                                                        <label class="form-label">{{ form.document_name.label }}</label>
+                                                        <label class="form-label" for="{{ form.document_name.id_for_label }}">{{ form.document_name.label }}</label>
                                                         {{ form.document_name }}
                                                     </div>
 
                                                     <div class="col-12">
-                                                        <label class="form-label">{{ form.document_number.label }}</label>
+                                                        <label class="form-label" for="{{ form.document_number.id_for_label }}">{{ form.document_number.label }}</label>
                                                         {{ form.document_number }}
                                                     </div>
 
                                                     <div class="col-12">
-                                                        <label class="form-label">{{ form.document_date.label }}</label>
+                                                        <label class="form-label" for="{{ form.document_date.id_for_label }}">{{ form.document_date.label }}</label>
                                                         {{ form.document_date }}
                                                     </div>
                                                     <div class="col-12">
@@ -206,7 +206,7 @@
                                             <code>pdf</code>, <code>psd</code>, <code>xlsx</code>, <code>docx</code>.
                                         </div>
 
-                                        <div id="zipUploadStatus" class="mt-3"></div>
+                                        <div id="zipUploadStatus" role="status" class="mt-3"></div>
                                         <!-- ZIP upload progress -->
                                         <div id="zipProgressWrap" class="mt-3 d-none">
                                             <div class="d-flex justify-content-between small text-muted mb-1">
@@ -222,8 +222,9 @@
 
 
                                         <div class="mt-3 d-flex gap-2 flex-wrap">
-                                            <!-- Используем ту же форму и кнопку "Сохранить" (submit). -->
-                                            <button class="btn btn-success" type="submit" form="passportForm"
+                                            <input type="file" id="zipFile" accept=".zip,application/zip" hidden>
+                                            <span id="zipFilename" class="text-break"></span>
+                                            <button class="btn btn-success" type="button"
                                                     id="btnZipImport" disabled>
                                                 <i class="bi bi-upload me-1"></i> Импортировать архив
                                             </button>
@@ -241,10 +242,11 @@
                             <!-- Правая колонка -->
                             <div class="col-12 col-lg-6">
                                 <div class="card">
-                                    <div class="card-body">
+                                    <div class="card-body" id="zipReport" aria-live="polite">
                                         <h5 class="card-title">Результат импорта</h5>
 
                                         {% if zip_stats %}
+                                            <span hidden data-import-complete></span>
                                             <div class="row g-2 mb-3">
                                                 <div class="col-12 col-lg-3">
                                                     <div class="alert alert-secondary mb-0">Всего:
@@ -350,7 +352,7 @@
     }
 
     function setPickedInfo(text) {
-      pickedInfo.innerHTML = text || "";
+      pickedInfo.textContent = text || "";
     }
 
     function setStatus(html) {
@@ -391,7 +393,9 @@
     }
 
     // tabs
-    const tabOne = document.getElementById("tab-onefile");
+    const zipInput = document.getElementById("zipFile");
+    const zipName = document.getElementById("zipFilename");
+    let uploading = false;
     const tabZip = document.getElementById("tab-zip");
 
     // zones + form
@@ -441,41 +445,25 @@
       empty.style.display = "block";
     }
 
-    function resetAll() {
+    function resetSingle() {
       clearPreview();
-
       fileInput.value = "";
       setPickedInfo("");
       setStatus("");
-      setZipStatus("");
-
-      // сброс прогресса (если блок есть)
-      if (zipProgressWrap) {
-        zipProgressWrap.classList.add("d-none");
-        setZipProgress(0, 0);
-      }
-
       metaBlock.classList.add("d-none");
-
-      btnSave.disabled = true;
-      btnSaveAddMore.disabled = true;
-      btnReset.disabled = true;
-
-      btnZipImport.disabled = true;
-      zipBtnReset.disabled = true;
-
-      if (materialInput) materialInput.value = "";
-      if (docNameInput) docNameInput.value = "";
-      if (docNumberInput) docNumberInput.value = "";
-      if (docDateInput) docDateInput.value = "";
-      if (docDateTextInput) docDateTextInput.value = "";
-
-      // accept зависит от активной вкладки
-      if (isZipTabActive()) {
-        fileInput.setAttribute("accept", ".zip,application/zip");
-      } else {
-        fileInput.setAttribute("accept", ".pdf,.psd,.xlsx,.docx,application/pdf");
+      btnSave.disabled = btnSaveAddMore.disabled = btnReset.disabled = true;
+      for (const field of [materialInput, docNameInput, docNumberInput, docDateInput, docDateTextInput]) {
+        field.value = "";
       }
+    }
+
+    function resetZip() {
+      zipInput.value = "";
+      zipName.textContent = "";
+      setZipStatus("");
+      zipProgressWrap.classList.add("d-none");
+      setZipProgress(0, 0);
+      btnZipImport.disabled = zipBtnReset.disabled = true;
     }
 
     function showPdfPreview(file) {
@@ -497,44 +485,7 @@
       if (!file) return;
 
       const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-      setPickedInfo(`Выбран файл: <strong>${file.name}</strong> (${sizeMb} MB)`);
-
-      const e = extOf(file.name);
-      const zip = e === "zip";
-
-      if (isZipTabActive()) {
-        // ZIP tab: разрешаем только zip
-        metaBlock.classList.add("d-none");
-        clearPreview();
-        empty.style.display = "none";
-        nonPdfBox.classList.remove("d-none");
-
-        btnZipImport.disabled = !zip;
-        zipBtnReset.disabled = false;
-
-        // отключаем одиночные кнопки
-        btnSave.disabled = true;
-        btnSaveAddMore.disabled = true;
-        btnReset.disabled = true;
-
-        if (!zip) {
-          setZipStatus(`<div class="alert alert-danger py-2">Нужен ZIP архив (.zip)</div>`);
-        } else {
-          setZipStatus(`<div class="alert alert-info py-2 mb-0">Архив выбран. Нажмите “Импортировать архив”.</div>`);
-        }
-        return;
-      }
-
-      // ONE FILE tab: запрещаем zip
-      if (zip) {
-        setStatus(`<div class="alert alert-danger py-2">На этой вкладке нужен один файл паспорта (не ZIP).</div>`);
-        btnSave.disabled = true;
-        btnSaveAddMore.disabled = true;
-        btnReset.disabled = false;
-        metaBlock.classList.add("d-none");
-        clearPreview();
-        return;
-      }
+      setPickedInfo(`Выбран файл — ${file.name} (${sizeMb} МБ)`);
 
       // показываем поля + preview
       setStatus("");
@@ -560,47 +511,64 @@
       }
     }
 
-    function pickFileFromDnd(file) {
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      fileInput.files = dt.files;
-      handlePickedFile(file);
+    fileInput.accept = ".pdf,.psd,.xlsx,.docx";
+    function bindPicker(zone, input, archive) {
+      const notify = archive ? setZipStatus : setStatus;
+      function choose(files) {
+        if (uploading || !files.length) return;
+        const valid = files.length === 1 && (archive ? ["zip"] : ["pdf", "psd", "xlsx", "docx"])
+          .includes(extOf(files[0].name));
+        if (!valid) {
+          const message = files.length > 1
+            ? "Выберите один файл. Для нескольких паспортов используйте ZIP."
+            : archive ? "Выберите ZIP-архив." : "Допустимы PDF, PSD, XLSX и DOCX.";
+          notify('<div class="alert alert-danger">' + message + ' Выбор не изменён.</div>');
+          return;
+        }
+        const transfer = new DataTransfer();
+        transfer.items.add(files[0]);
+        input.files = transfer.files;
+        if (archive) {
+          zipName.textContent = files[0].name;
+          setZipStatus("");
+          zipProgressWrap.classList.add("d-none");
+          btnZipImport.disabled = zipBtnReset.disabled = false;
+        } else {
+          handlePickedFile(files[0]);
+        }
+      }
+      bindDnD(zone);
+      zone.tabIndex = 0;
+      zone.setAttribute("role", "button");
+      zone.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          zone.click();
+        }
+      });
+      zone.addEventListener("click", () => {
+        if (uploading) return;
+        // Отмена системного диалога не должна сбрасывать предыдущий выбор.
+        const picker = document.createElement("input");
+        picker.type = "file";
+        picker.accept = input.accept;
+        picker.onchange = () => choose(picker.files);
+        picker.click();
+      });
+      zone.addEventListener("drop", event => choose(event.dataTransfer.files));
     }
-
-    // bind zones
-    bindDnD(dropZone);
-    dropZone.addEventListener("click", () => fileInput.click());
-    dropZone.addEventListener("drop", (e) => {
-      const f = e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f) pickFileFromDnd(f);
+    bindPicker(dropZone, fileInput, false);
+    bindPicker(zipDropZone, zipInput, true);
+    btnReset.addEventListener("click", resetSingle);
+    zipBtnReset.addEventListener("click", resetZip);
+    form.addEventListener("submit", event => {
+      if (uploading || isZipTabActive() || !fileInput.files.length ||
+          (zipInput.files.length && !confirm("Архив не импортирован. Сохранить паспорт и покинуть страницу?"))) {
+        event.preventDefault();
+        return;
+      }
+      actionInput.value = event.submitter === btnSaveAddMore ? "save_add_more" : "save";
     });
-
-    bindDnD(zipDropZone);
-    zipDropZone.addEventListener("click", () => fileInput.click());
-    zipDropZone.addEventListener("drop", (e) => {
-      const f = e.dataTransfer.files && e.dataTransfer.files[0];
-      if (f) pickFileFromDnd(f);
-    });
-
-    fileInput.addEventListener("change", (e) => {
-      const f = e.target.files && e.target.files[0];
-      handlePickedFile(f);
-    });
-
-    // buttons
-    btnReset.addEventListener("click", resetAll);
-    zipBtnReset.addEventListener("click", resetAll);
-
-    btnSave.addEventListener("click", () => {
-      actionInput.value = "save";
-    });
-    btnSaveAddMore.addEventListener("click", () => {
-      actionInput.value = "save_add_more";
-    });
-
-    // when tab changed — reset and update accept
-    tabOne.addEventListener("shown.bs.tab", resetAll);
-    tabZip.addEventListener("shown.bs.tab", resetAll);
 
     /* ================= ZIP UPLOAD WITH PROGRESS + STATUS ================= */
 
@@ -619,8 +587,11 @@
 
       e.preventDefault();
 
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) return;
+      const file = zipInput.files[0];
+      if (!file || uploading) return;
+      uploading = true;
+      zipDropZone.setAttribute("aria-disabled", "true");
+      document.getElementById("tab-onefile").disabled = true;
 
       // UI
       btnZipImport.disabled = true;
@@ -648,33 +619,37 @@
       };
 
       xhr.onload = function () {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          setZipStatus('<div class="alert alert-success py-2 mb-0">Обработка завершена. Обновляю страницу…</div>');
-
-          // backend возвращает HTML — перерисовываем страницу
-          document.open();
-          document.write(xhr.responseText);
-          document.close();
+        const response = new DOMParser().parseFromString(xhr.responseText, "text/html");
+        const report = response.getElementById("zipReport");
+        if (xhr.status === 200 && report?.querySelector("[data-import-complete]")) {
+          document.getElementById("zipReport").replaceWith(report);
+          resetZip();
+          setZipStatus('<div class="alert alert-info">Обработка завершена. Проверьте отчёт импорта.</div>');
           return;
         }
-
-        setZipStatus('<div class="alert alert-danger py-2 mb-0">Ошибка загрузки архива</div>');
-        btnZipImport.disabled = false;
-        zipBtnReset.disabled = false;
+        zipUploadStatus.textContent = response.getElementById("fileErrors")?.textContent ||
+          "Не удалось подтвердить импорт. Проверьте реестр перед повтором.";
+      };
+      xhr.onerror = () => setZipStatus('<div class="alert alert-danger">Ошибка сети. Проверьте реестр перед повтором.</div>');
+      xhr.onloadend = () => {
+        uploading = false;
+        zipDropZone.removeAttribute("aria-disabled");
+        document.getElementById("tab-onefile").disabled = false;
+        zipProgressWrap.classList.add("d-none");
+        btnZipImport.disabled = zipBtnReset.disabled = !zipInput.files.length;
       };
 
-      xhr.onerror = function () {
-        setZipStatus('<div class="alert alert-danger py-2 mb-0">Ошибка сети</div>');
-        btnZipImport.disabled = false;
-        zipBtnReset.disabled = false;
-      };
-
-      const fd = new FormData(form);
+      const fd = new FormData();
+      fd.append("csrfmiddlewaretoken", form.elements.csrfmiddlewaretoken.value);
+      fd.append("file", file);
       xhr.send(fd);
     });
 
-    // init
-    resetAll();
+    {% if form.is_bound %}
+      metaBlock.classList.remove("d-none");
+      btnReset.disabled = false;
+      setStatus("Проверьте реквизиты и выберите файл повторно.");
+    {% endif %}
   })();
 </script>
 

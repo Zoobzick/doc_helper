@@ -17,12 +17,13 @@ from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods
 from django.views.generic import DetailView, ListView, TemplateView
 from django.views.generic.edit import UpdateView
 from django.utils.decorators import method_decorator
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
+from authapp.registry_cleanup import confirm_cleanup
 from .forms import ProjectCreateForm, ProjectUpdateForm
 from .models import (
     DesignStage,
@@ -522,13 +523,9 @@ def is_superuser(user):
     return user.is_authenticated and user.is_superuser
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 @user_passes_test(is_superuser)
-@transaction.atomic
 def delete_all_projects(request):
-    """
-    Удаляет ВСЕ проекты и их ревизии.
-    """
-    ProjectRevision.objects.all().delete()
-    Project.objects.all().delete()
-    return redirect("projects:projects_list")
+    return confirm_cleanup(
+        request, Project, "Проекты", "projects:projects_list", revisions=ProjectRevision,
+    )

@@ -1,0 +1,6 @@
+<button type="button" class="registry-upload" id="{{ zone_id }}">
+    <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+    <span class="fw-semibold">Выбрать {{ file_type }}</span>
+    <span class="text-muted small">или перетащите файл сюда</span>
+    {% if show_filename %}<span id="fileName" class="fw-semibold" aria-live="polite"></span>{% endif %}
+</button>

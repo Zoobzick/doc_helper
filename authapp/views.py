@@ -112,6 +112,11 @@ class RegisterView(View):
 class HomeView(LoginRequiredMixin, TemplateView):
     template_name = "authapp/home.html"
 
+    def get_context_data(self, **kwargs):
+        from .dashboard import workspace_data
+
+        return {**super().get_context_data(**kwargs), **workspace_data(self.request.user)}
+
 
 class ProfileView(LoginRequiredMixin, View):
     def context(self, sections):

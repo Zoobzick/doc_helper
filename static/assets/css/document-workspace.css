@@ -1,0 +1,100 @@
+/* Пилот реестра паспортов и формы АОСР. */
+.document-workspace {
+  --dh-ink: #172b43;
+  --dh-primary: #1256b0;
+  --dh-line: #dce4ec;
+  color: var(--dh-ink);
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+}
+.document-workspace .card {
+  box-shadow: none;
+  border: 1px solid var(--dh-line);
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.document-workspace .card-title {
+  color: var(--dh-ink);
+  font: 600 1.125rem/1.35 "Segoe UI", sans-serif;
+  padding: 0;
+}
+.document-workspace :is(.btn-primary, .btn-success) {
+  --bs-btn-color: white;
+  --bs-btn-bg: var(--dh-primary);
+  --bs-btn-border-color: var(--dh-primary);
+  --bs-btn-hover-bg: #093d84;
+  --bs-btn-hover-border-color: #093d84;
+}
+.document-workspace :is(.form-control, .form-select) {
+  font-size: .875rem;
+  min-height: 36px;
+  border-color: #77889e;
+}
+.document-workspace :focus-visible, #passportModal :focus-visible {
+  outline: 3px solid #804200;
+  outline-offset: 2px;
+}
+#registry-search { flex: 1 1 260px; }
+table#passportsTable.dataTable > :is(thead,tbody) > tr > :is(th,td) {
+  border-bottom: 1px solid var(--dh-line);
+  padding: 4px 9px;
+  box-sizing: border-box;
+  height: 40px;
+  vertical-align: middle;
+}
+table#passportsTable.dataTable > thead > tr > th { background-color: #edf2f8; padding-right: 22px; }
+#passportsTable td:not(:last-child) { overflow-wrap: anywhere; min-width: 90px; }
+#passportsTable td:has(.registry-choice) { min-width: 34px; width: 34px; cursor: default; }
+#passportsTable input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; }
+#passportsTable td:has([data-copy-field="material"]) { min-width: 170px; }
+#passportsTable td:has([data-copy-field="document"]) { min-width: 150px; }
+#passportsTable .review-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 6px;
+  color: #814300;
+  background: #fff0d4;
+  border-radius: 4px;
+  font-size: .8rem;
+  font-weight: 600;
+}
+#passportsTable_wrapper { padding: 3px; }
+#passportsTable_wrapper .dataTables_length { padding-top: 8px; }
+#act-form .act-sections {
+  position: sticky;
+  top: 60px;
+  z-index: 1015;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 6px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--dh-line);
+  background: white;
+}
+.act-sections a {
+  padding: 7px 10px;
+  white-space: nowrap;
+  color: var(--dh-primary);
+  font-weight: 600;
+}
+.act-sections a:hover { background: #e8f1ff; }
+.act-sections a:last-child { margin-left: auto; }
+#act-form [id] { scroll-margin-block-start: 130px; }
+#act-form .input-valid:not([aria-invalid="true"],.input-error,.input-duplicate) {
+  background-color: white !important;
+  border-color: #77889e !important;
+}
+#act-form .input-required:not([aria-invalid="true"],.input-error,.input-duplicate) {
+  background-color: #f4f8ff !important;
+  border-color: #5879a7 !important;
+}
+#act-form .form-label { font-weight: 600; }
+#passportModal .modal-footer { flex-wrap: wrap; }
+#passportModal .form-check-input { width: 18px; height: 18px; }
+#passportModal tr:has(.passport-pick-cb:checked) td { background: #e8f1ff; }
+@media (max-width: 767px) {
+  #act-form .act-sections { position: static; flex-wrap: wrap; }
+  #act-form .d-flex.gap-2 { flex-wrap: wrap; }
+  #passportsTable_wrapper .dataTables_paginate { white-space: normal; }
+}

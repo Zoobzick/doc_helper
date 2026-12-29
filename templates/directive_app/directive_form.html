@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
 
 <div class="pagetitle">
@@ -24,27 +28,27 @@
             {% csrf_token %}
 
             <div class="col-md-3">
-              <label class="form-label">Тип</label>
+              <label class="form-label" for="{{ form.doc_type.id_for_label }}">Тип</label>
               {{ form.doc_type }}
             </div>
 
             <div class="col-md-3">
-              <label class="form-label">Номер</label>
+              <label class="form-label" for="{{ form.number.id_for_label }}">Номер</label>
               {{ form.number }}
             </div>
 
             <div class="col-md-3">
-              <label class="form-label">Дата</label>
+              <label class="form-label" for="{{ form.date.id_for_label }}">Дата</label>
               {{ form.date }}
             </div>
 
             <div class="col-md-6">
-              <label class="form-label">Кем выдан</label>
+              <label class="form-label" for="{{ form.issuer_organization.id_for_label }}">Кем выдан</label>
               {{ form.issuer_organization }}
             </div>
 
             <div class="col-md-6">
-              <label class="form-label">Файл (PDF)</label>
+              <label class="form-label" for="{{ form.pdf_file.id_for_label }}">Файл (PDF)</label>
 
               {# скрытый input файла #}
               <div class="d-none">
@@ -76,19 +80,19 @@
             </div>
 
             <div class="col-md-12">
-              <label class="form-label">Примечание</label>
+              <label class="form-label" for="{{ form.note.id_for_label }}">Примечание</label>
               {{ form.note }}
             </div>
 
             <div class="col-md-3">
               <div class="form-check mt-4">
                 {{ form.is_active }}
-                <label class="form-check-label">Активен</label>
+                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Активен</label>
               </div>
             </div>
 
             <div class="col-12 d-flex gap-2 flex-wrap">
-              <button class="btn btn-success" type="submit">
+              <button class="btn btn-primary" type="submit">
                 <i class="bi bi-check2-circle me-1"></i> Сохранить
               </button>
 

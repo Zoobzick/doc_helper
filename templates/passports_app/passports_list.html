@@ -1,6 +1,14 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block extra_css %}
+    <link href="{% static 'assets/css/document-workspace.css' %}" rel="stylesheet">
+{% endblock %}
+
+{% block page_assets %}
+    {% include "includes/datatables_assets.html" %}
+{% endblock %}
+
 {% block content %}
 
     <style>
@@ -23,35 +31,21 @@
         </div>
     {% endblock breadcrumbs %}
 
-    <section class="section">
+    <section class="section document-workspace">
         <div class="row">
             <div class="col-lg-12">
 
                 <div class="card">
-                    <div class="card-body">
+                    <div class="card-body pt-3">
                         <form class="d-none" aria-hidden="true">{% csrf_token %}</form>
 
                         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                            <div>
-                                <h5 class="card-title mb-0">Реестр паспортов</h5>
-                                <p class="text-muted mb-0">Паспорта материалов и изделий</p>
-                            </div>
-
+                            <input id="registry-search" type="search" class="form-control flex-grow-1"
+                                   aria-label="Поиск паспортов" placeholder="Материал, документ, номер или дата">
                             <div class="d-flex align-items-center gap-3 flex-wrap">
-                                {% if request.user.is_superuser %}
-                                    <form method="post"
-                                          action="{% url 'passports:delete_all_passports' %}"
-                                          class="d-inline"
-                                          onsubmit="return confirm('Вы уверены? ВСЕ паспорта будут удалены!');">
-                                        {% csrf_token %}
-                                        <button type="submit" class="btn btn-danger">
-                                            <i class="bi bi-trash"></i>
-                                            Удалить все паспорта
-                                        </button>
-                                    </form>
-                                {% endif %}
 
 
+                                <button type="button" class="btn btn-sm btn-link" id="clear-registry">Сбросить</button>
                                 <div class="form-check form-switch mb-0">
                                     <input class="form-check-input"
                                            type="checkbox"
@@ -64,7 +58,7 @@
 
                                 {% if user.is_superuser or perms.passports_app.add_passport %}
                                     <a href="{% url 'passports:passports_add' %}"
-                                       class="btn btn-sm btn-success">
+                                       class="btn btn-primary">
                                         <i class="bi bi-plus-circle me-1"></i>
                                         Добавить паспорта
                                     </a>
@@ -72,81 +66,36 @@
                             </div>
                         </div>
 
+                        {% if perms.acts_app.add_act %}
+                            <form method="post" action="{% url 'acts_app:act_create' %}" id="registry-transfer"
+                                  class="flex-wrap gap-2 align-items-center mb-2" hidden>
+                                {% csrf_token %}
+                                <span id="selection-total" role="status"></span>
+                                <button type="button" class="btn btn-link btn-sm" id="selection-clear">Снять все</button>
+                                <button type="submit" class="btn btn-primary btn-sm">В новый АОСР</button>
+                            </form>
+                        {% endif %}
                         <p id="passportCopyStatus" class="text-muted mb-2" role="status" aria-live="polite">
-                            Нажмите на текст, чтобы скопировать поле, или на свободное место строки, чтобы скопировать всю строку.
+                            Нажмите на текст для копирования поля или на пустое место для копирования строки.
                         </p>
                         <div class="table-responsive">
                             <table id="passportsTable"
-                                   class="table table-striped table-bordered align-middle w-100">
+                                   class="table table-hover align-middle w-100">
 
                                 <thead>
                                 <tr>
+                                    {% if perms.acts_app.add_act %}
+                                        <th><input type="checkbox" id="registry-page" aria-label="Выбрать страницу"></th>
+                                    {% endif %}
                                     <th>Материал</th>
-                                    <th>Наименование документа</th>
+                                    <th>Документ</th>
                                     <th>Номер</th>
                                     <th>Дата</th>
                                     <th class="text-center">Действия</th>
                                 </tr>
                                 </thead>
 
-                                <tbody>
-                                {% for p in passports %}
-                                    <tr data-passport-row {% if p.needs_review %}class="table-warning"{% endif %}>
-
-                                        <td><span data-copy-field="material" role="button" tabindex="0" title="Скопировать материал">{{ p.material.name|default:"—" }}</span></td>
-
-                                        <td style="word-break: break-word;">
-                                            <span data-copy-field="document" role="button" tabindex="0" title="Скопировать наименование документа">{{ p.document_name }}</span>
-                                        </td>
-
-                                        <td><span data-copy-field="number" role="button" tabindex="0" title="Скопировать номер">{{ p.document_number|default:"—" }}</span></td>
-
-                                        <td {% if p.document_date %}data-order="{{ p.document_date|date:'Y-m-d' }}"{% endif %}>
-                                            <span data-copy-field="date" role="button" tabindex="0" title="Скопировать дату">{% if p.document_date_display %}{{ p.document_date_display }}{% else %}<span class="text-muted">—</span>{% endif %}</span>
-                                        </td>
-
-                                        <td class="text-center text-nowrap">
-                                            {% if user.is_superuser or perms.passports_app.view_passport %}
-                                                <a href="{% url 'passports:passport_open' p.id %}"
-                                                   target="_blank"
-                                                   class="btn btn-sm btn-outline-danger"
-                                                   title="Открыть файл">
-                                                    <i class="bi bi-file-earmark-pdf"></i>
-                                                </a>
-
-                                                <a href="{% url 'passports:passport_detail' p.id %}"
-                                                   class="btn btn-sm btn-outline-primary ms-1"
-                                                   title="Открыть паспорт">
-                                                    <i class="bi bi-box-arrow-up-right"></i>
-                                                </a>
-
-                                                <button type="button"
-                                                        class="btn btn-sm btn-outline-secondary ms-1"
-                                                        title="Скопировать временную ссылку"
-                                                        data-passport-share-url="{% url 'passports:passport_share_link' p.id %}">
-                                                    <i class="bi bi-link-45deg"></i>
-                                                </button>
-                                            {% endif %}
-
-                                            {% if user.is_superuser or perms.passports_app.delete_passport %}
-                                                <form method="post"
-                                                      action="{% url 'passports:passport_delete' p.id %}"
-                                                      class="d-inline ms-1"
-                                                      onsubmit="return confirm('Удалить паспорт? Это действие необратимо.');">
-                                                    {% csrf_token %}
-                                                    <button type="submit"
-                                                            class="btn btn-sm btn-outline-danger"
-                                                            title="Удалить паспорт">
-                                                        <i class="bi bi-trash"></i>
-                                                    </button>
-                                                </form>
-                                            {% endif %}
-                                        </td>
-
-                                    </tr>
-                                {% endfor %}
-                                </tbody>
-
+                                <tbody></tbody>
                             </table>
                         </div>
 
@@ -160,52 +109,144 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
 
+            const sw = document.getElementById("needsReviewOnly");
+            const search = document.getElementById("registry-search");
+            const stateKey = () => "passport-registry-v2:{{ request.user.pk }}:" + Number(sw.checked);
+            // Ссылка с рабочего стола открывает всю очередь независимо от старого поиска.
+            const entryUrl = new URL(location.href);
+            if (entryUrl.searchParams.get("reset") === "1") {
+                try { sessionStorage.removeItem(stateKey()); } catch {}
+                entryUrl.searchParams.delete("reset");
+                history.replaceState(null, "", entryUrl);
+            }
+            const renderText = $.fn.dataTable.render.text().display;
+            const transfer = document.getElementById("registry-transfer");
+            const pageChoice = document.getElementById("registry-page");
+            const selected = new Set();
+
+            function refreshSelection() {
+                if (!transfer) return;
+                const visible = document.querySelectorAll("#passportsTable .registry-choice");
+                let checked = 0;
+                for (const box of visible) {
+                    box.checked = selected.has(box.value);
+                    if (box.checked) checked++;
+                }
+                pageChoice.disabled = !visible.length;
+                pageChoice.checked = checked > 0 && checked === visible.length;
+                pageChoice.indeterminate = checked > 0 && checked < visible.length;
+                transfer.hidden = !selected.size;
+                transfer.classList.toggle("d-flex", selected.size > 0);
+                transfer.querySelector('[type="submit"]').disabled = selected.size > 250;
+                document.getElementById("selection-total").textContent =
+                    `Выбрано ${selected.size} из 250 · вне страницы ${selected.size - checked}`;
+            }
+
+            document.getElementById("passportsTable").addEventListener("change", event => {
+                if (!event.target.matches(".registry-choice, #registry-page")) return;
+                const boxes = event.target === pageChoice
+                    ? document.querySelectorAll("#passportsTable .registry-choice") : [event.target];
+                for (const box of boxes) {
+                    if (event.target.checked) selected.add(box.value);
+                    else selected.delete(box.value);
+                }
+                refreshSelection();
+            });
+            document.getElementById("selection-clear")?.addEventListener("click", () => {
+                selected.clear();
+                refreshSelection();
+                search.focus();
+            });
+            transfer?.addEventListener("formdata", event => {
+                for (const id of selected) event.formData.append("registry_passport", id);
+            });
+
+            function field(name) {
+                return {
+                    data: name,
+                    render(value, type, row) {
+                        if (type !== "display") return value;
+                        const badge = name === "material" && row.review
+                            ? '<span class="review-tag">Уточнить</span>' : "";
+                        return `<span data-copy-field="${name}" role="button" tabindex="0"
+                            title="Скопировать">${renderText(value)}</span>${badge}`;
+                    }
+                };
+            }
+
             const dt = $('#passportsTable').DataTable({
-                language: {
-                    url: "{% static 'assets/vendor/datatables/plug-ins/1.13.6/i18n/ru.json' %}",
-                    emptyTable: "Паспорта не найдены"
-                },
-                search: {smart: false},
+                serverSide: true,
+                processing: true,
+                dom: "rt<'d-flex flex-wrap gap-3 align-items-center justify-content-between'lip>",
+                order: [],
+                orderMulti: false,
+                pageLength: 25,
                 stateSave: true,
                 stateDuration: -1,
-                scrollX: true,
+                stateSaveCallback(_, data) {
+                    try { sessionStorage.setItem(stateKey(), JSON.stringify(data)); } catch {}
+                },
+                stateLoadCallback() {
+                    try { return JSON.parse(sessionStorage.getItem(stateKey())); } catch { return null; }
+                },
+                stateLoaded(_, state) { search.value = state.search.search; },
+                ajax: {
+                    url: "{% url 'passports:passports_list' %}",
+                    data(params) {
+                        params.needs_review = sw.checked ? 1 : 0;
+                    },
+                    error(xhr) {
+                        if (xhr.statusText === "abort") return;
+                        $('#passportsTable_processing').hide();
+                        document.getElementById("passportCopyStatus").textContent =
+                            "Не удалось обновить реестр. Данные могут быть устаревшими. Повторите поиск.";
+                    }
+                },
+                language: {
+                    url: "{% static 'assets/vendor/datatables/plug-ins/1.13.6/i18n/ru.json' %}",
+                    emptyTable: "Паспортов в этой выборке нет",
+                    zeroRecords: "Нет совпадений. Сбросьте фильтры."
+                },
+                columns: [
+                    {% if perms.acts_app.add_act %}
+                    {data: "id", orderable: false, searchable: false, render: id =>
+                        `<input type="checkbox" class="registry-choice" value="${id}" aria-label="Выбрать паспорт ${id}">`},
+                    {% endif %}
+                    field("material"), field("document"), field("number"), field("date"),
+                    {data: "actions", orderable: false, searchable: false, className: "text-center text-nowrap"}],
+                createdRow(row) { row.dataset.passportRow = ""; },
+                drawCallback() {
+                    refreshSelection();
+                    const api = this.api();
+                    const info = api.page.info();
+                    if (info.start && info.start >= info.recordsDisplay) api.page("first").draw("page");
+                },
                 autoWidth: false,
             });
 
-            function adjustTable() {
-                dt.columns.adjust().draw(false);
+            let timer;
+            function applyFilters() {
+                clearTimeout(timer);
+                const url = new URL(location.href);
+                if (sw.checked) url.searchParams.set("needs_review", "1");
+                else url.searchParams.delete("needs_review");
+                history.replaceState(null, "", url);
+                document.getElementById("passportCopyStatus").textContent = "";
+                dt.search(search.value).draw();
             }
-
-            window.addEventListener('resize', function () {
-                window.setTimeout(adjustTable, 50);
+            search.addEventListener("input", () => {
+                clearTimeout(timer);
+                timer = setTimeout(applyFilters, 300);
             });
-
-            const toggleBtn = document.querySelector('.toggle-sidebar-btn');
-            if (toggleBtn) {
-                toggleBtn.addEventListener('click', function () {
-                    window.setTimeout(adjustTable, 50);
-                    window.setTimeout(adjustTable, 250);
-                    window.setTimeout(adjustTable, 450);
-                });
-            }
-
-            document.body.addEventListener('transitionend', function (e) {
-                if (e.propertyName === 'width' || e.propertyName === 'margin-left' || e.propertyName === 'left') {
-                    adjustTable();
-                }
+            sw.addEventListener("change", applyFilters);
+            document.getElementById("clear-registry").addEventListener("click", () => {
+                search.value = "";
+                try { sessionStorage.removeItem(stateKey()); } catch {}
+                sw.checked = false;
+                dt.order([]);
+                applyFilters();
+                search.focus();
             });
-
-            window.setTimeout(adjustTable, 50);
-
-            const sw = document.getElementById("needsReviewOnly");
-            if (sw) {
-                sw.addEventListener("change", function () {
-                    const url = new URL(window.location.href);
-                    if (sw.checked) url.searchParams.set("needs_review", "1");
-                    else url.searchParams.delete("needs_review");
-                    window.location.href = url.toString();
-                });
-            }
 
             function getCookie(name) {
                 const value = `; ${document.cookie}`;

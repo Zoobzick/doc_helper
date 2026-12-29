@@ -90,6 +90,7 @@ class ActCreationTests(TestCase):
         response = self.client.get(reverse("acts_app:act_list"))
         self.assertEqual(len(response.context["acts"]), 4)
         self.assertContains(response, 'class="act-draft-row"', count=2)
+        self.assertContains(response, '<span class="registry-status">Черновик</span>', count=2)
         for old_status in ("READY", "FINAL"):
             response = self.client.get(reverse("acts_app:act_list"), {"status": old_status})
             self.assertEqual(len(response.context["acts"]), 4)

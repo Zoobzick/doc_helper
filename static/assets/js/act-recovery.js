@@ -57,6 +57,10 @@
         if (saved?.version === 1 && Array.isArray(saved.fields) && form.dataset.bound !== "1") {
             const source = saved.fields.find(field => field.name === "journal_source")?.value;
             if (source === form.elements.namedItem("journal_source")?.value) {
+                if (document.getElementById("registry-import")) {
+                    status.textContent = "В браузере уже есть незавершённый акт. Автосохранение этой формы приостановлено. Для восстановления откройте создание акта отдельно.";
+                    return;
+                }
                 pending = saved;
                 offer.hidden = false;
             }

@@ -1,4 +1,8 @@
 {% extends "base.html" %}
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
 
 <div class="pagetitle">
@@ -48,7 +52,7 @@
         <div class="col-12">
           <div class="row align-items-center">
             <div class="col-md-3">
-              <label class="form-label mb-0">Организация</label>
+              <label class="form-label mb-0" for="{{ form.organization.id_for_label }}">Организация</label>
             </div>
             <div class="col-md-9">
               {{ form.organization }}
@@ -60,7 +64,7 @@
         <div class="col-12">
           <div class="row align-items-center">
             <div class="col-md-3">
-              <label class="form-label mb-0">Человек</label>
+              <label class="form-label mb-0" for="{{ form.person.id_for_label }}">Человек</label>
             </div>
             <div class="col-md-9">
               {{ form.person }}
@@ -72,7 +76,7 @@
         <div class="col-12">
           <div class="row align-items-center">
             <div class="col-md-3">
-              <label class="form-label mb-0">Роль</label>
+              <label class="form-label mb-0" for="{{ form.role.id_for_label }}">Роль</label>
             </div>
             <div class="col-md-9">
               {{ form.role }}
@@ -84,7 +88,7 @@
         <div class="col-12">
           <div class="row align-items-center">
             <div class="col-md-3">
-              <label class="form-label mb-0">Должность</label>
+              <label class="form-label mb-0" for="{{ form.position_text.id_for_label }}">Должность</label>
             </div>
             <div class="col-md-9">
               {{ form.position_text }}
@@ -96,14 +100,14 @@
         <div class="col-12">
           <div class="row align-items-center">
             <div class="col-md-3">
-              <label class="form-label mb-0">Действует с</label>
+              <label class="form-label mb-0" for="{{ form.valid_from.id_for_label }}">Действует с</label>
             </div>
             <div class="col-md-3">
               {{ form.valid_from }}
             </div>
 
             <div class="col-md-2 text-end">
-              <label class="form-label mb-0">по</label>
+              <label class="form-label mb-0" for="{{ form.valid_to.id_for_label }}">по</label>
             </div>
             <div class="col-md-4">
               {{ form.valid_to }}
@@ -115,12 +119,12 @@
         <div class="col-12">
           <div class="row align-items-center">
             <div class="col-md-3">
-              <label class="form-label mb-0">Статус</label>
+              <span class="form-label mb-0">Статус</span>
             </div>
             <div class="col-md-9">
               <div class="form-check">
                 {{ form.is_active }}
-                <label class="form-check-label">Активно</label>
+                <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Активно</label>
               </div>
             </div>
           </div>
@@ -128,7 +132,7 @@
 
         <!-- Кнопки -->
         <div class="col-12 d-flex gap-2 mt-3">
-          <button class="btn btn-success" type="submit">
+          <button class="btn btn-primary" type="submit">
             <i class="bi bi-check2-circle me-1"></i> Сохранить
           </button>
 

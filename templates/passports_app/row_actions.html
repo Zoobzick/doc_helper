@@ -1,0 +1,32 @@
+    <a href="{% url 'passports:passport_open' p.id %}"
+       target="_blank"
+       class="btn btn-sm btn-outline-secondary"
+       aria-label="Открыть файл {{ p.document_number }}" title="Открыть файл">
+        <i class="bi bi-file-earmark-pdf"></i>
+    </a>
+
+    <a href="{% url 'passports:passport_detail' p.id %}"
+       class="btn btn-sm btn-outline-primary ms-1"
+       aria-label="Открыть паспорт {{ p.document_number }}" title="Открыть паспорт">
+        <i class="bi bi-box-arrow-up-right"></i>
+    </a>
+
+    <button type="button"
+            class="btn btn-sm btn-outline-secondary ms-1"
+            aria-label="Скопировать ссылку {{ p.document_number }}" title="Скопировать временную ссылку"
+            data-passport-share-url="{% url 'passports:passport_share_link' p.id %}">
+        <i class="bi bi-link-45deg"></i>
+    </button>
+{% if can_delete %}
+    <form method="post"
+          action="{% url 'passports:passport_delete' p.id %}"
+          class="d-inline ms-1"
+          onsubmit="return confirm('Удалить паспорт? Это действие необратимо.');">
+        {% csrf_token %}
+        <button type="submit"
+                class="btn btn-sm btn-outline-danger"
+                aria-label="Удалить паспорт {{ p.document_number }}" title="Удалить паспорт">
+            <i class="bi bi-trash"></i>
+        </button>
+    </form>
+{% endif %}

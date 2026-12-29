@@ -396,9 +396,7 @@ class ActMaterialItemForm(forms.ModelForm):
 
         self.fields["sheets_count"].required = False
         if self.initial.get("sheets_count") in (None, ""):
-            self.initial["sheets_count"] = 1
-        if getattr(self.instance, "sheets_count", None) in (None, ""):
-            self.initial["sheets_count"] = 1
+            self.initial["sheets_count"] = getattr(self.instance, "sheets_count", None) or 1
 
         self.fields["concrete_volume_m3"].required = False  # условно (по названию материала)
 

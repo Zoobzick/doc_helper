@@ -3,6 +3,11 @@
 
 {% block title %}Акты скрытых работ{% endblock %}
 
+{% block page_assets %}
+    {% include "includes/select2_assets.html" %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
     <div class="pagetitle">
         <h1 class="mb-1">Акты скрытых работ</h1>
@@ -19,45 +24,6 @@
             <div class="card-body pt-3">
 
                 <style>
-                    /* --- sticky filter --- */
-                    .acts-filter-sticky {
-                        position: sticky;
-                        top: 70px; /* под шапку NiceAdmin */
-                        z-index: 1020;
-                        background: var(--bs-body-bg);
-                        padding-top: .5rem;
-                        padding-bottom: .5rem;
-                    }
-
-                    .acts-filter-card {
-                        border: 1px solid rgba(0,0,0,.08);
-                        border-radius: .75rem;
-                        padding: .75rem;
-                        box-shadow: 0 2px 10px rgba(0,0,0,.04);
-                    }
-
-                    /* --- table --- */
-                    .acts-table { table-layout: fixed; width: 100%; }
-                    .acts-table > tbody > tr.act-draft-row > td {
-                        background-color: #fff3cd;
-                        --bs-table-accent-bg: transparent;
-                        --bs-table-striped-bg: transparent;
-                        --bs-table-bg-type: transparent;
-                    }
-                    .acts-table > tbody > tr.act-draft-row > td:first-child {
-                        border-left: 3px solid #d39e00;
-                    }
-                    .acts-col-num { width: 18%; }
-                    .acts-col-date { width: 10%; }
-                    .acts-col-works { width: 32%; }
-                    .acts-col-project { width: 28%; }
-                    .acts-col-actions { width: 12%; }
-                    .aook-col-num { width: 18%; }
-                    .aook-col-date { width: 10%; }
-                    .aook-col-works { width: 32%; }
-                    .aook-col-project { width: 28%; }
-                    .aook-col-actions { width: 12%; }
-
                     .act-number-full {
                         display: block;
                         white-space: normal;
@@ -132,57 +98,59 @@
                     }
                 </style>
 
-                <!-- ✅ Кнопка внутри section/card -->
+
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     {% with q=request.GET.q project=request.GET.project date_from=request.GET.date_from date_to=request.GET.date_to status=request.GET.status %}
-                        <div class="btn-group" role="group" aria-label="Тип актов">
+                        <div class="btn-group act-types" role="group" aria-label="Тип актов">
                             <a class="btn {% if active_tab == 'aosr' %}btn-primary{% else %}btn-outline-primary{% endif %}"
-                               href="?tab=aosr{% if q %}&q={{ q|urlencode }}{% endif %}{% if project %}&project={{ project }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if status %}&status={{ status }}{% endif %}">
+                               {% if active_tab == 'aosr' %}aria-current="page"{% endif %} href="?tab=aosr{% if q %}&q={{ q|urlencode }}{% endif %}{% if project %}&project={{ project }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}{% if status %}&status={{ status }}{% endif %}">
                                 АОСР
                             </a>
                             <a class="btn {% if active_tab == 'aook' %}btn-primary{% else %}btn-outline-primary{% endif %}"
-                               href="?tab=aook{% if q %}&q={{ q|urlencode }}{% endif %}{% if project %}&project={{ project }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
+                               {% if active_tab == 'aook' %}aria-current="page"{% endif %} href="?tab=aook{% if q %}&q={{ q|urlencode }}{% endif %}{% if project %}&project={{ project }}{% endif %}{% if date_from %}&date_from={{ date_from }}{% endif %}{% if date_to %}&date_to={{ date_to }}{% endif %}">
                                 АООК
                             </a>
                         </div>
                     {% endwith %}
                     <div class="d-flex gap-2">
                         {% if active_tab == 'aook' %}
-                            <a class="btn btn-success" href="{% url 'acts_app:aook_create' %}">
+                            <a class="btn btn-primary" href="{% url 'acts_app:aook_create' %}">
                                 <i class="bi bi-building-check me-1"></i>Создать АООК
                             </a>
                         {% else %}
-                            <a class="btn btn-success" href="{% url 'acts_app:act_create' %}">
-                                <i class="bi bi-plus-circle me-1"></i>Создать акт
+                            <a class="btn btn-primary" href="{% url 'acts_app:act_create' %}">
+                                <i class="bi bi-plus me-1"></i>Создать АОСР
                             </a>
                         {% endif %}
                     </div>
                 </div>
 
-                <!-- ✅ Sticky search bar -->
+
                 <div class="acts-filter-sticky mb-3">
-                    <form id="actsFilterForm" method="get" class="acts-filter-card">
+                    <form id="actsFilterForm" method="get" aria-label="Фильтры актов">
                         <input type="hidden" name="tab" value="{{ active_tab }}">
-                        <div class="row g-2 align-items-center">
+                        <div class="act-filter-grid">
 
                             <!-- q -->
-                            <div class="col-12 col-lg-4">
+                            <div>
+                                <label class="form-label" for="filter-q">Поиск</label>
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-search"></i></span>
                                     <input
                                             type="text"
                                             class="form-control"
-                                            name="q"
+                                            id="filter-q" name="q"
                                             value="{{ request.GET.q|default:'' }}"
-                                            placeholder="Поиск"
+                                            placeholder="Номер или работы"
                                             autocomplete="off"
                                     >
                                 </div>
                             </div>
 
                             <!-- project -->
-                            <div class="col-12 col-lg-4">
-                                <select name="project" class="form-select js-project-select">
+                            <div>
+                                <label class="form-label" for="filter-project">Проект</label>
+                                <select id="filter-project" name="project" class="form-select js-project-select">
                                     <option value="">Проект</option>
                                     {% for p in selected_projects %}
                                         <option value="{{ p.id }}" selected>{{ p.label }}</option>
@@ -191,24 +159,26 @@
                             </div>
 
                             <!-- period -->
-                            <div class="col-6 col-lg-2">
+                            <div class="act-date">
+                                <label class="form-label" for="filter-date_from">Дата с</label>
                                 <input type="date"
                                        class="form-control"
-                                       name="date_from"
+                                       id="filter-date_from" name="date_from"
                                        value="{{ request.GET.date_from|default:'' }}"
                                        title="С">
                             </div>
 
-                            <div class="col-6 col-lg-2">
+                            <div class="act-date">
+                                <label class="form-label" for="filter-date_to">Дата по</label>
                                 <input type="date"
                                        class="form-control"
-                                       name="date_to"
+                                       id="filter-date_to" name="date_to"
                                        value="{{ request.GET.date_to|default:'' }}"
                                        title="По">
                             </div>
 
                             {% if active_tab == 'aosr' %}
-                                <div class="col-12">
+                                <div class="act-drafts">
                                     <div class="form-check form-switch">
                                         <input type="checkbox" class="form-check-input" role="switch"
                                                id="act-drafts-filter" name="status" value="DRAFT"
@@ -220,8 +190,8 @@
                             {% endif %}
 
                             <!-- buttons -->
-                            <div class="col-12 d-flex gap-2 justify-content-end mt-1">
-                                <button class="btn btn-primary" type="submit">
+                            <div class="act-filter-actions d-flex gap-2">
+                                <button class="btn btn-outline-primary" type="submit">
                                     <i class="bi bi-search me-1"></i>Найти
                                 </button>
 
@@ -237,7 +207,8 @@
                 </div>
 
                 {% if active_tab == 'aook' %}
-                    <table class="table table-striped table-bordered align-middle acts-table">
+                    <div class="table-responsive" tabindex="0" role="region" aria-label="Реестр актов">
+                    <table class="table align-middle acts-table">
                         <colgroup>
                             <col class="aook-col-num">
                             <col class="aook-col-date">
@@ -248,10 +219,10 @@
 
                         <thead>
                         <tr>
-                            <th class="text-center text-nowrap">№ АООК</th>
-                            <th class="text-center text-nowrap">Дата</th>
-                            <th class="text-center">Работы</th>
-                            <th class="text-center text-nowrap">Шифр проекта</th>
+                            <th scope="col">№ АООК</th>
+                            <th scope="col">Дата</th>
+                            <th scope="col">Работы</th>
+                            <th scope="col">Шифр проекта</th>
                             <th class="text-center text-nowrap">Действия</th>
                         </tr>
                         </thead>
@@ -317,6 +288,7 @@
                         {% endfor %}
                         </tbody>
                     </table>
+                </div>
 
                     {% if aook_is_paginated %}
                         {% with q=request.GET.q project=request.GET.project date_from=request.GET.date_from date_to=request.GET.date_to %}
@@ -354,7 +326,8 @@
                         {% endwith %}
                     {% endif %}
                 {% else %}
-                <table class="table table-striped table-bordered align-middle acts-table">
+                <div class="table-responsive" tabindex="0" role="region" aria-label="Реестр актов">
+                    <table class="table align-middle acts-table">
                     <colgroup>
                         <col class="acts-col-num">
                         <col class="acts-col-date">
@@ -365,10 +338,10 @@
 
                     <thead>
                     <tr>
-                        <th class="text-center text-nowrap">№ акта</th>
-                        <th class="text-center text-nowrap">Дата</th>
-                        <th class="text-center">Работы</th>
-                        <th class="text-center text-nowrap">Шифр проекта</th>
+                        <th scope="col">№ акта</th>
+                        <th scope="col">Дата</th>
+                        <th scope="col">Работы</th>
+                        <th scope="col">Шифр проекта</th>
                         <th class="text-center text-nowrap">Действия</th>
                     </tr>
                     </thead>
@@ -383,6 +356,7 @@
                                     <span>{{ act.number }}</span>
                                     <i class="bi bi-clipboard act-number-copy-icon" aria-hidden="true"></i>
                                 </button>
+                                {% if act.status == 'DRAFT' and request.GET.status != 'DRAFT' %}<div><span class="registry-status">Черновик</span></div>{% endif %}
                             </td>
 
                             <td class="text-nowrap">
@@ -468,6 +442,7 @@
                     {% endfor %}
                     </tbody>
                 </table>
+                </div>
 
                 {% if is_paginated %}
                     {% with q=request.GET.q project=request.GET.project date_from=request.GET.date_from date_to=request.GET.date_to status=request.GET.status %}
@@ -594,11 +569,9 @@
                 </script>
 
                 <!-- select2 -->
-                <link href="{% static 'assets/vendor/select2/4.1.0-rc.0/css/select2.min.css' %}" rel="stylesheet">
-                <script src="{% static 'assets/vendor/select2/4.1.0-rc.0/js/select2.min.js' %}"></script>
 
                 <script>
-                    (function () {
+                    document.addEventListener('DOMContentLoaded', function () {
                         const STORAGE_KEY = "acts_list_filters_v1";
                         const form = document.getElementById("actsFilterForm");
                         const resetBtn = document.getElementById("actsFilterResetBtn");
@@ -661,7 +634,7 @@
                         const $el = $('.js-project-select');
                         if ($el.length) {
                             $el.select2({
-                                placeholder: 'Проект',
+                                placeholder: 'Все проекты',
                                 allowClear: true,
                                 ajax: {
                                     url: "{% url 'acts_app:projects_datatable' %}",
@@ -680,7 +653,7 @@
                                 }
                             });
                         }
-                    })();
+                    });
                 </script>
 
             </div>

@@ -1,451 +1,105 @@
 {% extends "base.html" %}
-
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'assets/css/dashboard.css' %}">{% endblock %}
+{% block title %}Рабочий стол — Doc Helper{% endblock %}
 {% block content %}
-    <div class="pagetitle">
-        <h1>Главная</h1>
-        <nav>
-            <ol class="breadcrumb">
-                <li class="breadcrumb-item active">Главная</li>
-            </ol>
-        </nav>
+<div class="desk">
+    <div class="desk-heading">
+        <h1>Рабочий стол</h1>
+        {% if perms.acts_app.add_act %}
+            <a class="btn btn-primary" href="{% url 'acts_app:act_create' %}">
+                <i class="bi bi-plus-lg me-2" aria-hidden="true"></i>Создать АОСР
+            </a>
+        {% endif %}
     </div>
 
-    <section class="section">
-        <div class="row">
-            <div class="col-lg-8">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title mb-2">Добро пожаловать, {{ user.get_username }}</h5>
-                        <p class="text-muted mb-0">
-                            На этой странице собраны памятки по основным разделам. Название раздела ведёт на рабочую
-                            страницу, а кнопка FAQ раскрывает подробную инструкцию.
-                        </p>
+    {% if queues %}
+        <section class="desk-queues" aria-label="Очереди документов">
+            {% for queue in queues %}
+                <a class="desk-queue" href="{{ queue.url }}">
+                    <i class="bi bi-{{ queue.icon }}" aria-hidden="true"></i>
+                    <span>{{ queue.label }}</span>
+                    <strong>{{ queue.count }}</strong>
+                    <i class="bi bi-arrow-up-right" aria-hidden="true"></i>
+                </a>
+            {% endfor %}
+        </section>
+    {% endif %}
 
-                        <hr>
-
-                        <div class="alert alert-info mb-0">
-                            <div class="fw-semibold mb-1">Быстрый старт</div>
-                            <ul class="mb-0 ps-3">
-                                <li>Сначала выберите рабочий раздел: акты, документы, паспорта, проекты или согласования.</li>
-                                <li>Если акт не попадает в период, проверьте дату окончания работ.</li>
-                                <li>Если раздел недоступен или появляется 403, обратитесь к администратору за правами.</li>
-                            </ul>
-                        </div>
-                    </div>
+    <div class="desk-columns">
+        <section class="desk-panel desk-recent">
+            <h2>Последние документы</h2>
+            {% if recent %}
+                <div class="desk-row desk-labels" aria-hidden="true">
+                    <span>Документ</span><span>Содержание</span><span>Создан</span>
                 </div>
+                {% for item in recent %}
+                    <a class="desk-row" href="{{ item.url }}">
+                        <span class="desk-number"><i class="bi bi-{{ item.icon }}" aria-hidden="true"></i>
+                            <span>{{ item.kind }} {{ item.title }}</span>
+                        </span>
+                        <span class="desk-desc" title="{{ item.description }}">{{ item.description|default:"—" }}</span>
+                        <time datetime="{{ item.created|date:'c' }}">{{ item.created|date:"d.m.Y" }}</time>
+                    </a>
+                {% endfor %}
+            {% elif perms.acts_app.view_act or perms.passports_app.view_passport or perms.documents_app.view_documentbatch %}
+                <p>В доступных реестрах пока нет документов. Здесь появятся последние созданные записи.</p>
+            {% else %}
+                <p>Для просмотра последних документов нужен доступ к актам, паспортам или комплектам. Обратитесь к администратору, если он необходим для работы.</p>
+            {% endif %}
+        </section>
 
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">Разделы и FAQ</h5>
-
-                        <div class="d-flex flex-column gap-2">
-                            {% if user.is_superuser or perms.documents_app.view_box_label_page or perms.documents_app.add_documentbatch or perms.documents_app.view_documentbatch %}
-                                <div class="border rounded overflow-hidden">
-                                    <div class="d-flex align-items-stretch">
-                                        <a href="{% if user.is_superuser or perms.documents_app.view_documentbatch %}{% url 'documents:id_handover_batch_list' %}{% else %}{% url 'documents:box_label_page' %}{% endif %}"
-                                           class="flex-shrink-0 text-decoration-none text-dark px-3 py-3 border-end d-flex align-items-center fw-semibold"
-                                           style="min-width: 220px;">
-                                            <i class="bi bi-folder2-open me-2"></i>Документы
-                                        </a>
-                                        <button class="btn btn-light border-0 rounded-0 text-start flex-grow-1 px-3 py-3"
-                                                type="button" data-bs-toggle="collapse" data-bs-target="#faq-documents">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">Комплекты ИД, реестры, титульные листы, наклейки и сопроводительные документы</span>
-                                                <span class="ms-3 text-primary fw-semibold">FAQ <i class="bi bi-chevron-down ms-1"></i></span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    <div class="collapse" id="faq-documents">
-                                        <div class="border-top px-3 py-3 bg-light-subtle">
-                                            <h6 class="fw-bold mb-3">FAQ — Документы</h6>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Для чего нужен раздел</div>
-                                                <div class="text-muted">
-                                                    Раздел используется для подготовки комплектов исполнительной документации:
-                                                    система подбирает акты по проектам и отчётному периоду, помогает проверить
-                                                    состав комплекта и сформировать итоговые документы.
-                                                </div>
-                                            </div>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Типовой сценарий</div>
-                                                <ol class="mb-0 ps-3">
-                                                    <li>Открыть создание комплекта или список уже созданных комплектов.</li>
-                                                    <li>Выбрать проекты и период.</li>
-                                                    <li>Проверить найденные акты и при необходимости добавить акт вручную.</li>
-                                                    <li>Проверить порядок, листы и замечания по проектам.</li>
-                                                    <li>Сгенерировать документы и открыть результат для проверки.</li>
-                                                </ol>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-semibold">Если акт не попал в комплект</div>
-                                                <ul class="mb-0 ps-3">
-                                                    <li>Проверьте, привязан ли акт к нужному проекту.</li>
-                                                    <li>Проверьте дату окончания работ: отчётный месяц считается по ней.</li>
-                                                    <li>Если акт нужен вне автоматической выборки, добавьте его вручную в комплект.</li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-
-                            {% if user.is_superuser or perms.acts_app.view_act or perms.acts_app.add_act %}
-                                <div class="border rounded overflow-hidden">
-                                    <div class="d-flex align-items-stretch">
-                                        <a href="{% if user.is_superuser or perms.acts_app.view_act %}{% url 'acts_app:act_list' %}{% else %}{% url 'acts_app:act_create' %}{% endif %}"
-                                           class="flex-shrink-0 text-decoration-none text-dark px-3 py-3 border-end d-flex align-items-center fw-semibold"
-                                           style="min-width: 220px;">
-                                            <i class="bi bi-file-earmark-text me-2"></i>Акты
-                                        </a>
-                                        <button class="btn btn-light border-0 rounded-0 text-start flex-grow-1 px-3 py-3"
-                                                type="button" data-bs-toggle="collapse" data-bs-target="#faq-acts">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">Создание актов, приложения, подписанты, DOCX/PDF, протоколы и архивная выгрузка</span>
-                                                <span class="ms-3 text-primary fw-semibold">FAQ <i class="bi bi-chevron-down ms-1"></i></span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    <div class="collapse" id="faq-acts">
-                                        <div class="border-top px-3 py-3 bg-light-subtle">
-                                            <h6 class="fw-bold mb-3">FAQ — Акты</h6>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Как создать акт</div>
-                                                <ol class="mb-0 ps-3">
-                                                    <li>Заполните номер, дату акта, наименование работ и даты выполнения работ.</li>
-                                                    <li>Выберите один или несколько шифров проекта.</li>
-                                                    <li>Проверьте подписантов: организации подтягиваются из предыдущего акта пользователя.</li>
-                                                    <li>Добавьте материалы, приложения и согласования.</li>
-                                                    <li>Сохраните акт и проверьте DOCX/PDF.</li>
-                                                </ol>
-                                            </div>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Как считается период</div>
-                                                <div class="text-muted">
-                                                    Для поиска, статистики, комплектов и выгрузок используется отчётный месяц:
-                                                    <code>act_year</code> и <code>act_month</code>. Они считаются по
-                                                    <code>work_end_date</code>, то есть по дате окончания работ. Дата акта
-                                                    <code>act_date</code> остаётся датой документа и используется для печати,
-                                                    приказов и подписантов.
-                                                </div>
-                                            </div>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Как выгрузить акты за период</div>
-                                                <div class="text-muted">
-                                                    Откройте <strong>Акты → Выгрузка за период</strong>, выберите период,
-                                                    пользователя или проект и скачайте архив. В архив попадут DOCX актов и
-                                                    реестры материалов, если они есть. Файлы раскладываются по папкам проектов.
-                                                </div>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-semibold">Что проверить, если печатная форма не та</div>
-                                                <ul class="mb-0 ps-3">
-                                                    <li>Дату акта, даты работ и выбранные проекты.</li>
-                                                    <li>Подписантов и выбранные приказы.</li>
-                                                    <li>Материалы, количество листов и приложения.</li>
-                                                    <li>Наличие PDF/DOCX после сохранения.</li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-
-                            {% if user.is_superuser or perms.passports_app.view_passports_page %}
-                                <div class="border rounded overflow-hidden">
-                                    <div class="d-flex align-items-stretch">
-                                        <a href="{% url 'passports:passports_list' %}"
-                                           class="flex-shrink-0 text-decoration-none text-dark px-3 py-3 border-end d-flex align-items-center fw-semibold"
-                                           style="min-width: 220px;">
-                                            <i class="bi bi-journal-text me-2"></i>Паспорта
-                                        </a>
-                                        <button class="btn btn-light border-0 rounded-0 text-start flex-grow-1 px-3 py-3"
-                                                type="button" data-bs-toggle="collapse" data-bs-target="#faq-passports">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">Хранилище паспортов материалов и выбор паспортов в актах</span>
-                                                <span class="ms-3 text-primary fw-semibold">FAQ <i class="bi bi-chevron-down ms-1"></i></span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    <div class="collapse" id="faq-passports">
-                                        <div class="border-top px-3 py-3 bg-light-subtle">
-                                            <h6 class="fw-bold mb-3">FAQ — Паспорта</h6>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Для чего нужен раздел</div>
-                                                <div class="text-muted">
-                                                    Здесь хранятся паспорта материалов. Их можно загружать, проверять,
-                                                    привязывать к материалам и выбирать при создании акта.
-                                                </div>
-                                            </div>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Как выбрать паспорт в акте</div>
-                                                <div class="text-muted">
-                                                    В таблице материалов нажмите выбор паспорта. В модалке можно искать записи,
-                                                    выбрать один или несколько паспортов и открыть PDF предпросмотр кнопкой
-                                                    <strong>PDF</strong>.
-                                                </div>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-semibold">Если паспорт не находится</div>
-                                                <ul class="mb-0 ps-3">
-                                                    <li>Проверьте, загружен ли файл паспорта.</li>
-                                                    <li>Проверьте название материала, номер и дату документа.</li>
-                                                    <li>Если паспорт загружен с неполными данными, откройте карточку и поправьте поля.</li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-
-                            {% if user.is_superuser or perms.projects_app.view_projects_page %}
-                                <div class="border rounded overflow-hidden">
-                                    <div class="d-flex align-items-stretch">
-                                        <a href="{% url 'projects:projects_list' %}"
-                                           class="flex-shrink-0 text-decoration-none text-dark px-3 py-3 border-end d-flex align-items-center fw-semibold"
-                                           style="min-width: 220px;">
-                                            <i class="bi bi-hdd-stack me-2"></i>Проекты
-                                        </a>
-                                        <button class="btn btn-light border-0 rounded-0 text-start flex-grow-1 px-3 py-3"
-                                                type="button" data-bs-toggle="collapse" data-bs-target="#faq-projects">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">Шифры проектов и классификаторы для актов и комплектов</span>
-                                                <span class="ms-3 text-primary fw-semibold">FAQ <i class="bi bi-chevron-down ms-1"></i></span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    <div class="collapse" id="faq-projects">
-                                        <div class="border-top px-3 py-3 bg-light-subtle">
-                                            <h6 class="fw-bold mb-3">FAQ — Проекты</h6>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Где используются проекты</div>
-                                                <div class="text-muted">
-                                                    Проекты используются в актах, комплектах исполнительной документации,
-                                                    выгрузке архивов и фильтрах. Шифр проекта определяет папку, в которую
-                                                    попадут акты при массовой выгрузке.
-                                                </div>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-semibold">Что проверить в карточке проекта</div>
-                                                <ul class="mb-0 ps-3">
-                                                    <li>Полный шифр проекта.</li>
-                                                    <li>Классификаторы: линия, стадия, этап, участок, раздел.</li>
-                                                    <li>Корректность названия и привязок, если проект используется в документах.</li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-
-                            {% if user.is_superuser or perms.directive_app.view_directive %}
-                                <div class="border rounded overflow-hidden">
-                                    <div class="d-flex align-items-stretch">
-                                        <a href="{% url 'directive_app:directive_list' %}"
-                                           class="flex-shrink-0 text-decoration-none text-dark px-3 py-3 border-end d-flex align-items-center fw-semibold"
-                                           style="min-width: 220px;">
-                                            <i class="bi bi-person-square me-2"></i>Приказы
-                                        </a>
-                                        <button class="btn btn-light border-0 rounded-0 text-start flex-grow-1 px-3 py-3"
-                                                type="button" data-bs-toggle="collapse" data-bs-target="#faq-directives">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">Полномочия подписантов и подбор приказов на дату акта</span>
-                                                <span class="ms-3 text-primary fw-semibold">FAQ <i class="bi bi-chevron-down ms-1"></i></span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    <div class="collapse" id="faq-directives">
-                                        <div class="border-top px-3 py-3 bg-light-subtle">
-                                            <h6 class="fw-bold mb-3">FAQ — Приказы</h6>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Как приказы связаны с актами</div>
-                                                <div class="text-muted">
-                                                    При сохранении и предпросмотре акта система подбирает полномочия
-                                                    подписантов на дату акта. Если на одну роль найдено несколько действующих
-                                                    приказов, пользователь выбирает нужный вручную.
-                                                </div>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-semibold">Если подписант не подтягивается</div>
-                                                <ul class="mb-0 ps-3">
-                                                    <li>Проверьте организацию в строке подписанта.</li>
-                                                    <li>Проверьте срок действия приказа.</li>
-                                                    <li>Проверьте роль полномочия и дату акта.</li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-
-                            {% if user.is_superuser or perms.orgs_app.view_organization or perms.orgs_app.view_person or perms.orgs_app.view_personnrs %}
-                                <div class="border rounded overflow-hidden">
-                                    <div class="d-flex align-items-stretch">
-                                        <a href="{% url 'orgs_app:organization_list' %}"
-                                           class="flex-shrink-0 text-decoration-none text-dark px-3 py-3 border-end d-flex align-items-center fw-semibold"
-                                           style="min-width: 220px;">
-                                            <i class="bi bi-building me-2"></i>Организации
-                                        </a>
-                                        <button class="btn btn-light border-0 rounded-0 text-start flex-grow-1 px-3 py-3"
-                                                type="button" data-bs-toggle="collapse" data-bs-target="#faq-orgs">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">Организации, люди, НРС и данные для подписантов</span>
-                                                <span class="ms-3 text-primary fw-semibold">FAQ <i class="bi bi-chevron-down ms-1"></i></span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    <div class="collapse" id="faq-orgs">
-                                        <div class="border-top px-3 py-3 bg-light-subtle">
-                                            <h6 class="fw-bold mb-3">FAQ — Организации</h6>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Для чего нужен раздел</div>
-                                                <div class="text-muted">
-                                                    Здесь ведутся организации, сотрудники и НРС. Эти данные используются в
-                                                    подписантах актов, приказах и печатных формах.
-                                                </div>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-semibold">Что проверить при ошибке в печати</div>
-                                                <ul class="mb-0 ps-3">
-                                                    <li>Краткое и полное название организации.</li>
-                                                    <li>ФИО и должность человека.</li>
-                                                    <li>Данные НРС и сроки действия, если они нужны для роли.</li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-
-                            {% if user.is_superuser or perms.approvals_app.view_approvals_done_page or perms.approvals_app.view_approvals_pending_page %}
-                                <div class="border rounded overflow-hidden">
-                                    <div class="d-flex align-items-stretch">
-                                        <a href="{% if user.is_superuser or perms.approvals_app.view_approvals_done_page %}{% url 'approvals:done' %}{% else %}{% url 'approvals:pending' %}{% endif %}"
-                                           class="flex-shrink-0 text-decoration-none text-dark px-3 py-3 border-end d-flex align-items-center fw-semibold"
-                                           style="min-width: 220px;">
-                                            <i class="bi bi-briefcase-fill me-2"></i>Согласования
-                                        </a>
-                                        <button class="btn btn-light border-0 rounded-0 text-start flex-grow-1 px-3 py-3"
-                                                type="button" data-bs-toggle="collapse" data-bs-target="#faq-approvals">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">Согласованные документы, документы на согласовании и выбор в актах</span>
-                                                <span class="ms-3 text-primary fw-semibold">FAQ <i class="bi bi-chevron-down ms-1"></i></span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    <div class="collapse" id="faq-approvals">
-                                        <div class="border-top px-3 py-3 bg-light-subtle">
-                                            <h6 class="fw-bold mb-3">FAQ — Согласования</h6>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Как используются согласования</div>
-                                                <div class="text-muted">
-                                                    Согласования можно добавлять в акт как дополнительные сведения. При выборе
-                                                    согласования в акте доступна кнопка <strong>PDF</strong>, чтобы открыть
-                                                    исходный файл в новой вкладке.
-                                                </div>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-semibold">Если согласования нет в списке выбора</div>
-                                                <ul class="mb-0 ps-3">
-                                                    <li>Проверьте, загружено ли оно в раздел согласований.</li>
-                                                    <li>Проверьте описание и проект, если поиск идёт по шифру.</li>
-                                                    <li>Проверьте, что у записи есть PDF-файл, если нужен предпросмотр.</li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-
-                            {% if user.is_staff %}
-                                <div class="border rounded overflow-hidden">
-                                    <div class="d-flex align-items-stretch">
-                                        <a href="{% url 'statistics_app:dashboard' %}"
-                                           class="flex-shrink-0 text-decoration-none text-dark px-3 py-3 border-end d-flex align-items-center fw-semibold"
-                                           style="min-width: 220px;">
-                                            <i class="bi bi-shield-lock me-2"></i>Администрирование
-                                        </a>
-                                        <button class="btn btn-light border-0 rounded-0 text-start flex-grow-1 px-3 py-3"
-                                                type="button" data-bs-toggle="collapse" data-bs-target="#faq-admin">
-                                            <div class="d-flex justify-content-between align-items-center">
-                                                <span class="text-muted">Статистика, Django-админка и управление бэкапами</span>
-                                                <span class="ms-3 text-primary fw-semibold">FAQ <i class="bi bi-chevron-down ms-1"></i></span>
-                                            </div>
-                                        </button>
-                                    </div>
-                                    <div class="collapse" id="faq-admin">
-                                        <div class="border-top px-3 py-3 bg-light-subtle">
-                                            <h6 class="fw-bold mb-3">FAQ — Администрирование</h6>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Статистика</div>
-                                                <div class="text-muted">
-                                                    Раздел показывает количество актов по пользователям и фильтрам. Период
-                                                    считается по отчётному месяцу акта, то есть по дате окончания работ.
-                                                </div>
-                                            </div>
-                                            <div class="mb-3">
-                                                <div class="fw-semibold">Бэкапы</div>
-                                                <div class="text-muted">
-                                                    Ручной бэкап включает dump PostgreSQL, папку <code>media/</code> и
-                                                    <code>meta.json</code>. Перед миграциями deploy создаёт pre-migrate backup
-                                                    автоматически.
-                                                </div>
-                                            </div>
-                                            <div class="mb-0">
-                                                <div class="fw-semibold">Админка</div>
-                                                <div class="text-muted">
-                                                    Используйте Django-админку для точечной правки записей, пользователей и
-                                                    прав доступа. Массовые действия лучше выполнять только после бэкапа.
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-lg-4">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">Аккаунт</h5>
-                        <div class="small text-muted">Пользователь</div>
-                        <div class="fw-semibold">{{ user.get_username }}</div>
-
-                        <hr>
-
-                        <div class="small text-muted">Роль</div>
-                        <div class="fw-semibold">
-                            {% if user.is_superuser %}
-                                Superuser
-                            {% elif user.is_staff %}
-                                Staff
-                            {% else %}
-                                User
-                            {% endif %}
-                        </div>
-
-                        <hr>
-
-                        <div class="small text-muted mb-2">Как пользоваться FAQ</div>
-                        <ul class="small mb-0 ps-3">
-                            <li>Название раздела слева открывает рабочую страницу.</li>
-                            <li>Кнопка FAQ справа раскрывает памятку по разделу.</li>
-                            <li>Административные подсказки видны только staff-пользователям.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">Выход</h5>
-                        <a href="{% url 'authapp:logout' %}" class="btn btn-outline-danger w-100">
-                            <i class="bi bi-box-arrow-right me-1"></i>Выйти
+        <div class="desk-side">
+            {% if perms.acts_app.view_act %}
+                <section class="desk-panel">
+                    <h2>Мои черновики АОСР</h2>
+                    {% for draft in drafts %}
+                        <a class="desk-draft" href="{% if perms.acts_app.change_act %}{% url 'acts_app:act_update' draft.uuid %}{% else %}{% url 'acts_app:act_detail' draft.uuid %}{% endif %}">
+                            <strong>{{ draft.number|default:"Без номера" }}</strong>
+                            <time datetime="{{ draft.updated_at|date:'c' }}">{{ draft.updated_at|date:"d.m.Y" }}</time>
+                            <span>{{ draft.work_name|default:"Без названия работ" }}</span>
                         </a>
-                    </div>
-                </div>
-            </div>
+                    {% empty %}
+                        <p>У вас нет сохранённых черновиков.</p>
+                    {% endfor %}
+                </section>
+            {% endif %}
+            <section class="desk-panel desk-shortcuts">
+                <h2>Быстрый доступ</h2>
+                {% if perms.passports_app.add_passport %}
+                    <a href="{% url 'passports:passports_add' %}"><i class="bi bi-upload"></i>Загрузить паспорта</a>
+                {% endif %}
+                {% if perms.documents_app.add_documentbatch %}
+                    <a href="{% url 'documents:id_handover_master' %}"><i class="bi bi-folder-plus"></i>Создать комплект</a>
+                {% endif %}
+                {% if perms.documents_app.view_documentbatch %}
+                    <a href="{% url 'documents:id_handover_batch_list' %}?status=in_progress"><i class="bi bi-folder2-open"></i>Комплекты в работе</a>
+                {% endif %}
+                {% if perms.acts_app.view_act %}
+                    <a href="{% url 'acts_app:appendix_search' %}"><i class="bi bi-search"></i>Найти приложение</a>
+                    <a href="{% url 'acts_app:act_bulk_export' %}"><i class="bi bi-file-zip"></i>Выгрузить акты</a>
+                {% endif %}
+                {% if perms.projects_app.view_projects_page %}
+                    <a href="{% url 'projects:projects_list' %}"><i class="bi bi-layers"></i>Проектные ревизии</a>
+                {% endif %}
+                {% if perms.journals_app.view_entry %}
+                    <a href="{% url 'journals:ojr' %}"><i class="bi bi-journal-text"></i>Открыть ОЖР</a>
+                {% endif %}
+                {% if perms.transport_app.view_transportrequest %}
+                    <a href="{% url 'transport:list' %}"><i class="bi bi-truck"></i>Заявки на автотранспорт</a>
+                {% endif %}
+                <a href="#help"><i class="bi bi-question-circle"></i>Справка по разделам</a>
+            </section>
         </div>
-    </section>
+
+        <section class="desk-panel desk-help" id="help">
+            <h2>Справка по разделам</h2>
+            {% include "authapp/workspace_help.html" %}
+            <details>
+                <summary>Как получить доступ к разделу?</summary>
+                <p>Сообщите администратору адрес электронной почты из профиля, нужный раздел и действия, которые требуется выполнять.</p>
+            </details>
+        </section>
+    </div>
+</div>
 {% endblock %}

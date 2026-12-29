@@ -3,18 +3,12 @@
 
 {% block title %}Акт №{{ act.number }} от {{ act.act_date|date:"d.m.Y" }}{% endblock %}
 
-{% block content %}
-    <style>
-        .modal-backdrop.show {
-            opacity: .35;
-            backdrop-filter: blur(5px);
-            -webkit-backdrop-filter: blur(5px);
-        }
-    </style>
+{% block page_assets %}{% include "includes/document_assets.html" %}{% endblock %}
 
-    <div class="pagetitle">
+{% block content %}
+    <div class="pagetitle doc-title">
         <h1>Акт №{{ act.number }} от {{ act.act_date|date:"d.m.Y" }}</h1>
-        <span class="badge {% if act.status == 'DRAFT' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">{{ act.get_status_display }}</span>
+        <span class="registry-status{% if act.status != 'DRAFT' %} is-ok{% endif %}">{{ act.get_status_display }}</span>
         <nav>
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="/">Главная</a></li>
@@ -24,130 +18,62 @@
         </nav>
     </div>
 
-    <section class="section">
-        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
-            <div class="d-flex flex-wrap gap-2 align-items-center">
-                <span class="text-muted">Дата: {{ act.act_date|date:"d.m.Y" }}</span>
-                <span class="text-muted">Листов: {{ act.sheets_total }}</span>
-            </div>
-
-            <div class="d-flex flex-wrap gap-2">
-                <a class="btn btn-outline-secondary" href="{% url 'acts_app:act_list' %}">
-                    <i class="bi bi-arrow-left me-1"></i>К списку
-                </a>
-
+    <section class="section doc-detail">
+        <div class="doc-toolbar">
+            {% if perms.acts_app.change_act %}
+            <div class="doc-actions doc-edit">
                 <a class="btn btn-primary" href="{% url 'acts_app:act_update' act.uuid %}">
                     <i class="bi bi-pencil me-1"></i>Редактировать
                 </a>
-                {% if perms.acts_app.change_act %}
                     <button class="btn btn-outline-primary" type="button"
                             data-bs-toggle="modal" data-bs-target="#actNoteModal">
                         <i class="bi bi-chat-left-text me-1"></i>
                         Примечание
                     </button>
-                {% endif %}
-                <button class="btn btn-outline-danger js-pdf-preview-btn" type="button"
+            </div>
+            {% endif %}
+            <div class="doc-actions" role="group" aria-label="Просмотр PDF">
+                <button class="btn btn-outline-primary js-pdf-preview-btn" type="button"
                         data-preview-url="{{ pdf_preview_url }}"
                         data-preview-title="Акт №{{ act.number }} от {{ act.act_date|date:'d.m.Y' }}"
                         aria-controls="pdfPreview">
-                    <i class="bi bi-filetype-pdf me-1"></i>Акт
+                    <i class="bi bi-filetype-pdf me-1"></i>Акт PDF
                 </button>
 
                 {% if has_p3_registry %}
-                    <button class="btn btn-outline-danger js-pdf-preview-btn" type="button"
+                    <button class="btn btn-outline-primary js-pdf-preview-btn" type="button"
                             data-preview-url="{{ registry_pdf_preview_url }}"
                             data-preview-title="Реестр П-3"
                             aria-controls="pdfPreview">
-                        <i class="bi bi-filetype-pdf me-1"></i>Реестр
-                    </button>
-                {% else %}
-                    <button class="btn btn-outline-danger" type="button" disabled>
-                        <i class="bi bi-filetype-pdf me-1"></i>Реестр
+                        <i class="bi bi-filetype-pdf me-1"></i>Реестр П-3
                     </button>
                 {% endif %}
 
-                <a class="btn btn-outline-success" href="{% url 'acts_app:act_docx_download' act.uuid %}">
-                    <i class="bi bi-download me-1"></i>Акт <i class="bi bi-filetype-docx ms-1"></i>
+            </div>
+            <div class="doc-actions" role="group" aria-label="Скачать документы">
+                <a class="btn btn-outline-secondary" href="{% url 'acts_app:act_docx_download' act.uuid %}">
+                    <i class="bi bi-download me-1"></i>Акт DOCX
                 </a>
 
 
                 {% if has_p3_registry %}
-                    <a class="btn btn-outline-success"
+                    <a class="btn btn-outline-secondary"
                        href="{% url 'acts_app:act_registry_p3_docx_download' act.uuid %}">
-                        <i class="bi bi-download me-1"></i>Реестр <i class="bi bi-filetype-docx ms-1"></i>
+                        <i class="bi bi-download me-1"></i>Реестр DOCX
                     </a>
-                {% else %}
-                    <button class="btn btn-outline-success" type="button" disabled>
-                        <i class="bi bi-download me-1"></i>Реестр <i class="bi bi-filetype-docx ms-1"></i>
-                    </button>
                 {% endif %}
-
             </div>
         </div>
 
-        <div class="collapse mb-3" id="pdfPreview">
-            <div class="card">
-                <div class="card-body pt-3">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h5 class="card-title mb-0" id="pdfPreviewTitle">Акт</h5>
-                    </div>
-                    <div class="ratio ratio-16x9">
-                        <iframe id="pdfPreviewFrame" src="" title="PDF preview" style="border:0;"></iframe>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <script>
-            document.addEventListener("DOMContentLoaded", function () {
-                const previewEl = document.getElementById("pdfPreview");
-                const frame = document.getElementById("pdfPreviewFrame");
-                const title = document.getElementById("pdfPreviewTitle");
-                const buttons = Array.from(document.querySelectorAll(".js-pdf-preview-btn"));
-
-                if (!previewEl || !frame || !title || !window.bootstrap) return;
-
-                const collapse = bootstrap.Collapse.getOrCreateInstance(previewEl, {toggle: false});
-
-                buttons.forEach(button => {
-                    button.addEventListener("click", function () {
-                        const url = button.getAttribute("data-preview-url") || "";
-                        const previewTitle = button.getAttribute("data-preview-title") || "PDF";
-                        if (!url) return;
-
-                        const isOpen = previewEl.classList.contains("show");
-                        const isSamePdf = frame.getAttribute("src") === url;
-                        if (isOpen && isSamePdf) {
-                            collapse.hide();
-                            button.classList.remove("active");
-                            return;
-                        }
-
-                        buttons.forEach(btn => btn.classList.remove("active"));
-                        button.classList.add("active");
-
-                        title.textContent = previewTitle;
-                        if (frame.getAttribute("src") !== url) {
-                            frame.setAttribute("src", url);
-                        }
-                        collapse.show();
-                    });
-                });
-
-                previewEl.addEventListener("hidden.bs.collapse", function () {
-                    buttons.forEach(btn => btn.classList.remove("active"));
-                    frame.setAttribute("src", "");
-                });
-            });
-        </script>
+        {% include "includes/document_preview.html" only %}
 
         <div class="row g-3">
             <div class="col-12">
                 <div class="card">
                     <div class="card-body pt-3">
-                        <h5 class="card-title">Основное</h5>
+                        <h2 class="card-title">Основное <span class="doc-count">Листов — {{ act.sheets_total }}</span></h2>
 
-                        <dl class="row mb-0">
+                        <dl class="row mb-0 doc-facts">
                             <dt class="col-sm-3 text-muted">Шифры проектов</dt>
                             <dd class="col-sm-9">
                                 {% with projects=act.projects.all %}
@@ -200,7 +126,7 @@
             <div class="col-12">
                 <div class="card">
                     <div class="card-body pt-3">
-                        <h5 class="card-title">Приложения</h5>
+                        <h2 class="card-title">Приложения</h2>
 
                         {% if appendix_rows %}
                             <style>
