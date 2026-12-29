@@ -21,8 +21,7 @@
   <link href="{% static 'assets/img/apple-touch-icon.png' %}" rel="apple-touch-icon">
 
   <!-- Google Fonts -->
-  <link href="https://fonts.gstatic.com" rel="preconnect">
-  <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,300i,400,400i,600,600i,700,700i|Nunito:300,300i,400,400i,600,600i,700,700i|Poppins:300,300i,400,400i,500,500i,600,600i,700,700i" rel="stylesheet">
+  <link href="{% static 'assets/vendor/google-fonts/fonts.css' %}" rel="stylesheet">
 
   <!-- Vendor CSS Files -->
   <link href="{% static 'assets/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
@@ -39,18 +38,15 @@
   <!-- Дополнительные CSS -->
   {% block extra_css %}{% endblock %}
 
-  <!-- Кастомные стили -->
-  <link href="{% static 'css/custom.css' %}" rel="stylesheet">
-
-
-  <!-- CSS/JS (пример подключения, если ещё не подключено) -->
-  <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-  <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
-  <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-
+  <link rel="stylesheet" href="{% static 'assets/vendor/datatables/1.13.6/css/jquery.dataTables.min.css' %}">
+  {% block datatables_scripts %}
+  <script src="{% static 'assets/vendor/jquery/jquery-3.7.0.min.js' %}"></script>
+  <script src="{% static 'assets/vendor/datatables/1.13.6/js/jquery.dataTables.min.js' %}"></script>
+  {% endblock %}
   <!-- moment + DataTables moment plugin (нужны для корректной сортировки DD.MM.YYYY) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
-  <script src="https://cdn.datatables.net/plug-ins/1.13.6/sorting/datetime-moment.js"></script>
+  <script src="{% static 'assets/vendor/moment/2.29.4/moment.min.js' %}"></script>
+  <script src="{% static 'assets/vendor/datatables/plug-ins/1.13.6/sorting/datetime-moment.js' %}"></script>
+  <script>$.fn.dataTable.moment('DD.MM.YYYY');</script>
 
 
 </head>

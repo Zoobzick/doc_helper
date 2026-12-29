@@ -199,7 +199,7 @@
 
             const dt = $('#projectsTable').DataTable({
                 language: {
-                    url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/ru.json',
+                    url: "{% static 'assets/vendor/datatables/plug-ins/1.13.6/i18n/ru.json' %}",
                     emptyTable: "Проекты не найдены"
                 },
                 scrollX: true,
