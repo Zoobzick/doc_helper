@@ -2,7 +2,7 @@
 
 <!DOCTYPE html>
 
-<html lang="en">
+<html lang="ru">
 
 <head>
   <meta charset="utf-8">
@@ -26,63 +26,22 @@
   <!-- Vendor CSS Files -->
   <link href="{% static 'assets/vendor/bootstrap/css/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'assets/vendor/bootstrap-icons/bootstrap-icons.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/boxicons/css/boxicons.min.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/quill/quill.snow.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/quill/quill.bubble.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/remixicon/remixicon.css' %}" rel="stylesheet">
-  <link href="{% static 'assets/vendor/simple-datatables/style.css' %}" rel="stylesheet">
-
   <!-- Template Main CSS File -->
   <link href="{% static 'assets/css/style.css' %}" rel="stylesheet">
 
-  <!-- Дополнительные CSS -->
+  {% block shell_assets %}{% endblock %}
+  {% block page_assets %}{% endblock %}
   {% block extra_css %}{% endblock %}
-
-  <link rel="stylesheet" href="{% static 'assets/vendor/datatables/1.13.6/css/jquery.dataTables.min.css' %}">
-  {% block datatables_scripts %}
-  <script src="{% static 'assets/vendor/jquery/jquery-3.7.0.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/datatables/1.13.6/js/jquery.dataTables.min.js' %}"></script>
-  {% endblock %}
-  <!-- moment + DataTables moment plugin (нужны для корректной сортировки DD.MM.YYYY) -->
-  <script src="{% static 'assets/vendor/moment/2.29.4/moment.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/datatables/plug-ins/1.13.6/sorting/datetime-moment.js' %}"></script>
-  <script>$.fn.dataTable.moment('DD.MM.YYYY');</script>
-
-
 </head>
 
-<body>
+<body{% block body_attributes %}{% endblock %}>
 
 {% block main %}
 {% endblock main %}
 
 {% block scripts %}
-  <!-- Vendor JS Files -->
-
-  <script src="{% static 'assets/vendor/apexcharts/apexcharts.min.js' %}"></script>
   <script src="{% static 'assets/vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/chart.js/chart.umd.js' %}"></script>
-  <script src="{% static 'assets/vendor/echarts/echarts.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/quill/quill.min.js' %}"></script>
-  <script src="{% static 'assets/vendor/simple-datatables/simple-datatables.js' %}"></script>
-  <script src="{% static 'assets/vendor/tinymce/tinymce.min.js' %}"></script>
-
-  <!-- Template Main JS File -->
   <script src="{% static 'assets/js/main.js' %}"></script>
-
-
-    <!-- СКРИПТ ОТКРЫТИЯ ФАЙЛА В ПАСПОРТАХ -->
-    <script>
-      function openPassport(btn) {
-        const id = btn.dataset.id;                     // id (string) — id записи
-        const url = `/passports/open/${id}/`;          // url (string) — endpoint, отдающий файл
-        window.open(url, '_blank');                    // открываем в новой вкладке
-      }
-    </script>
-
-
-
-
 {% endblock scripts %}
 
 {% block extra_js %}

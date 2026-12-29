@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block page_assets %}{% include "includes/document_assets.html" %}{% endblock %}
+
 {% block content %}
 
     {% block breadcrumbs %}
-        <div class="pagetitle">
-            <h1>Проект</h1>
+        <div class="pagetitle doc-title">
+            <h1>Проект {{ project.full_code|default:"без шифра" }}</h1>
+            {% if project.needs_review %}<span class="registry-status">Требует уточнения</span>{% endif %}
             <nav>
                 <ol class="breadcrumb">
                     <li class="breadcrumb-item">
@@ -20,7 +23,7 @@
     {% endblock breadcrumbs %}
 
 
-    <section class="section">
+    <section class="section doc-detail">
 
         <div class="row">
             <div class="col-lg-12">
@@ -28,14 +31,7 @@
                 <div class="card">
                     <div class="card-body">
 
-                        <h5 class="card-title mb-3 d-flex align-items-center gap-3">
-                            <span>{{ project.full_code|default:"Черновик проекта" }}</span>
-
-                            {% if project.needs_review %}
-                                <span class="badge bg-warning text-dark">Требует заполнения</span>
-                            {% endif %}
-                        </h5>
-
+                        <h2 class="card-title">Данные проекта</h2>
                         {% if not project.full_code %}
                             <div class="alert alert-warning py-2">
                                 <div class="fw-semibold mb-1">Проект без шифра</div>
@@ -50,7 +46,7 @@
                                 {% csrf_token %}
                                 <div class="col-md-8">
                                     <input type="text"
-                                           name="full_code"
+                                           name="full_code" aria-label="Полный шифр проекта"
                                            class="form-control"
                                            placeholder="ИМИП-МРАЛ1-Р-Г0200-СТ06-001-01-КЖ16"
                                            value="{{ project.full_code|default:'' }}">
@@ -61,122 +57,55 @@
                             </form>
                         {% elif project.needs_review %}
                             <div class="alert alert-warning py-2">
-                                <div class="fw-semibold mb-1">Проект требует заполнения обязательных данных</div>
-                                Заполни классификаторы (Линия/Стадия/Этап/Участок/Раздел и т.д.) на странице
-                                редактирования.
-                                <div class="mt-2">
-                                    <a class="btn btn-sm btn-outline-secondary"
-                                       href="{% url 'projects:project_update' project.id %}">
-                                        Перейти к заполнению
-                                    </a>
-                                </div>
+                                Заполните недостающие данные в форме редактирования проекта.
                             </div>
                         {% endif %}
 
-                        <!-- ДАННЫЕ ПРОЕКТА (как в Project_update, но выводом) -->
-                        <div class="row g-2 mb-3">
-                            <div class="col-12">
-                                <div><strong>Проектировщик:</strong> {{ project.designer.full_name|default:"—" }}
-                                </div>
-                            </div>
-                            <div class="col-12">
-                                <div><strong>Линия:</strong> {{ project.line.full_name|default:"—" }}</div>
-                            </div>
-                            <div class="col-12">
-                                <div><strong>Этап:</strong> {{ project.stage.full_name|default:"—" }}</div>
-                            </div>
-                            <div class="col-12">
-                                <div><strong>Участок:</strong> {{ project.plot.full_name|default:"—" }}</div>
-                            </div>
-                            <div class="col-12">
-                                <div><strong>Конструкция:</strong> {{ project.construction|default:"—" }}</div>
-                            </div>
-                        </div>
+                        <dl class="doc-grid">
+                            <div><dt>Проектировщик</dt><dd>{{ project.designer.full_name|default:"—" }}</dd></div>
+                            <div><dt>Линия</dt><dd>{{ project.line.full_name|default:"—" }}</dd></div>
+                            <div><dt>Стадия</dt><dd>{{ project.design_stage.full_name|default:"—" }}</dd></div>
+                            <div><dt>Этап</dt><dd>{{ project.stage.full_name|default:"—" }}</dd></div>
+                            <div><dt>Участок</dt><dd>{{ project.plot.full_name|default:"—" }}</dd></div>
+                            <div><dt>Раздел</dt><dd>{{ project.section.full_name|default:"—" }}</dd></div>
+                            <div><dt>Конструкция</dt><dd>{{ project.construction|default:"—" }}</dd></div>
+                            <div><dt>Адрес</dt><dd>{{ project.address|default:"—" }}</dd></div>
+                        </dl>
 
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                            <a href="{% url 'projects:project_update' project.id %}" class="btn btn-primary btn-sm">
+                            <a href="{% url 'projects:project_update' project.id %}" class="btn btn-primary">
                                 Редактировать
                             </a>
 
+                            {% if latest_revision and perms.projects_app.open_project_revision_pdf %}
+                                <button type="button" class="btn btn-outline-primary" data-stored-file
+                                        data-preview-url="{% url 'projects:project_revision_open' latest_revision.id %}">
+                                    <i class="bi bi-filetype-pdf me-1"></i>Актуальная ревизия
+                                </button>
+                            {% endif %}
                             <button type="button"
-                                    class="btn btn-outline-danger btn-sm js-title-btn"
-                                    data-url="{% url 'documents:title_sheet_open' project.id 'ID' %}">
+                                    class="btn btn-outline-primary"
+                                    data-preview-url="{% url 'documents:title_sheet_open' project.id 'ID' %}">
                                 <i class="bi bi-file-earmark-pdf"></i>
-                                Титульник ИД
+                                Титульный лист ИД
                             </button>
 
                             <button type="button"
-                                    class="btn btn-outline-danger btn-sm js-title-btn"
-                                    data-url="{% url 'documents:title_sheet_open' project.id 'RD' %}">
+                                    class="btn btn-outline-primary"
+                                    data-preview-url="{% url 'documents:title_sheet_open' project.id 'RD' %}">
                                 <i class="bi bi-file-earmark-pdf"></i>
-                                Титульник РД
+                                Титульный лист РД
                             </button>
 
                             <button type="button"
-                                    class="btn btn-outline-danger btn-sm js-title-btn"
-                                    data-url="{% url 'documents:title_sheet_open' project.id 'ID_RD' %}">
+                                    class="btn btn-outline-primary"
+                                    data-preview-url="{% url 'documents:title_sheet_open' project.id 'ID_RD' %}">
                                 <i class="bi bi-file-earmark-pdf"></i>
-                                Титульник ИД и РД
+                                Титульный лист ИД и РД
                             </button>
                         </div>
-                        <div class="collapse mt-3" id="titlePdfPreview">
-                            <div class="card">
-                                <div class="card-body pt-3">
-                                    <div class="ratio ratio-16x9">
-                                        <iframe id="titleSheetFrame" src="" title="PDF preview"
-                                                style="border:0;"></iframe>
-                                    </div>
-                                    <div class="small text-muted mt-2">
-                                        Если видишь ошибку PDF — значит на сервере нет LibreOffice или не удалось
-                                        сконвертировать DOCX.
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        <script>
-                            document.addEventListener("DOMContentLoaded", function () {
-                                const buttons = Array.from(document.querySelectorAll(".js-title-btn"));
-                                const previewEl = document.getElementById("titlePdfPreview");
-                                const frame = document.getElementById("titleSheetFrame");
-                                if (!previewEl || !frame) return;
+                        {% include "includes/document_preview.html" only %}
 
-                                // Bootstrap 5 collapse instance
-                                const bsCollapse = bootstrap.Collapse.getOrCreateInstance(previewEl, {toggle: false});
-
-                                function setFrameSrc(url) {
-                                    if (!url) return;
-                                    const bust = (url.includes("?") ? "&" : "?") + "t=" + Date.now();
-                                    frame.src = url + bust;
-                                }
-
-                                buttons.forEach(btn => {
-                                    btn.addEventListener("click", () => {
-                                        const url = btn.getAttribute("data-url");
-                                        if (!url) return;
-
-                                        const isOpen = previewEl.classList.contains("show");
-                                        const currentBase = (frame.getAttribute("data-base-url") || "");
-
-                                        // Если кликнули ту же кнопку и блок открыт — закрываем
-                                        if (isOpen && currentBase === url) {
-                                            bsCollapse.hide();
-                                            return;
-                                        }
-
-                                        // Иначе: подменяем PDF и открываем
-                                        frame.setAttribute("data-base-url", url);
-                                        setFrameSrc(url);
-                                        bsCollapse.show();
-                                    });
-                                });
-
-                                // Дополнительно: когда блок закрыли — очищаем iframe (чтобы PDF не продолжал жить в фоне)
-                                previewEl.addEventListener("hidden.bs.collapse", () => {
-                                    frame.src = "";
-                                    frame.removeAttribute("data-base-url");
-                                });
-                            });
-                        </script>
                     </div>
                 </div>
 
@@ -237,6 +166,7 @@
                                                 <div class="form-check form-switch d-inline-flex justify-content-center">
                                                     <input
                                                             class="form-check-input js-in-production-toggle"
+                                                            aria-label="В производство, ревизия {{ rev.revision }}"
                                                             type="checkbox"
                                                             data-revision-id="{{ rev.id }}"
                                                             {% if rev.in_production %}checked{% endif %}
@@ -252,7 +182,7 @@
                                             {% if user.is_superuser or perms.projects_app.open_project_revision_pdf %}
                                                 <a href="{% url 'projects:project_revision_open' rev.id %}"
                                                    target="_blank"
-                                                   class="btn btn-sm btn-outline-danger"
+                                                   class="btn btn-sm btn-outline-primary" rel="noopener"
                                                    title="Открыть PDF">
                                                     <i class="bi bi-file-earmark-pdf-fill"></i>
                                                 </a>

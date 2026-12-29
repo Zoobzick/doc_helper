@@ -1,6 +1,13 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block page_assets %}
+    {% if perms.approvals_app.add_approvals_done %}
+        {% include "includes/select2_assets.html" %}
+    {% endif %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
     
     {% block breadcrumbs %}
@@ -20,25 +27,25 @@
                             <h5 class="card-title mb-0">Согласованные</h5>
 
                             {% if perms.approvals_app.add_approvals_done %}
-                                <button class="btn btn-sm btn-success" data-bs-toggle="modal"
+                                <button class="btn btn-primary" data-bs-toggle="modal"
                                         data-bs-target="#addApprovalModal">
-                                    <i class="bi bi-plus-circle me-1"></i> Добавить согласование
+                                    <i class="bi bi-plus me-1"></i> Добавить согласование
                                 </button>
                             {% endif %}
                         </div>
 
-                        <form method="get" class="row g-2 mt-3">
-                            <div class="col-md-7">
+                        <form method="get" class="row g-2 mt-2">
+                            <div class="col-md">
                                 <input type="text" name="q" value="{{ request.GET.q }}"
-                                       class="form-control" placeholder="Поиск: КЖ39 или текст">
+                                       class="form-control" aria-label="Поиск согласований" placeholder="Шифр проекта или текст">
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-auto">
                                 <button class="btn btn-outline-primary w-100" type="submit">
                                     <i class="bi bi-search me-1"></i> Найти
                                 </button>
                             </div>
                             {% if request.GET.q %}
-                                <div class="col-md-2">
+                                <div class="col-auto">
                                     <a class="btn btn-outline-secondary w-100"
                                        href="{% url 'approvals:done' %}">Сброс</a>
                                 </div>
@@ -46,13 +53,13 @@
                         </form>
 
                         <div class="table-responsive mt-3">
-                            <table class="table table-striped table-hover align-middle">
+                            <table class="table align-middle">
                                 <thead>
                                 <tr>
                                     <th class="text-nowrap">Проект</th>
                                     <th class="text-nowrap">Сооружение</th>
                                     <th>Описание</th>
-                                    <th class="text-nowrap text-center">Действие</th>
+                                    <th class="text-nowrap text-center">Действия</th>
                                 </tr>
                                 </thead>
 
@@ -162,7 +169,7 @@
                         <div class="modal-body">
 
                             <div class="mb-3">
-                                <label class="form-label">Проект (необязательно)</label>
+                                <label class="form-label" for="{{ form.project.id_for_label }}">Проект (необязательно)</label>
                                 {{ form.project }}
                                 <small class="text-muted">Можно ввести “КЖ39” для быстрого поиска.</small>
                                 {% if form.project.errors %}
@@ -171,7 +178,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label">Сооружение (необязательно)</label>
+                                <label class="form-label" for="{{ form.construction.id_for_label }}">Сооружение (необязательно)</label>
                                 {{ form.construction }}
                                 {% if form.construction.errors %}
                                     <div class="text-danger small">{{ form.construction.errors }}</div>
@@ -179,7 +186,7 @@
                             </div>
 
                             <div class="mb-3">
-                                <label class="form-label">Описание</label>
+                                <label class="form-label" for="{{ form.description.id_for_label }}">Описание</label>
                                 {{ form.description }}
                                 {% if form.description.errors %}
                                     <div class="text-danger small">{{ form.description.errors }}</div>
@@ -187,14 +194,9 @@
                             </div>
 
                             <div class="mb-2">
-                                <label class="form-label">PDF файл</label>
+                                <label class="form-label" for="{{ form.file.id_for_label }}">Файл PDF</label>
 
-                                <div id="dropzone"
-                                     class="border rounded-2 p-3 text-center"
-                                     style="border-style:dashed!important; cursor:pointer;">
-                                    <div class="text-muted">Перетащи PDF сюда или кликни для выбора</div>
-                                    <div id="fileName" class="mt-2 fw-semibold"></div>
-                                </div>
+                                {% include "includes/registry_file_button.html" with zone_id="dropzone" file_type="PDF" show_filename=True only %}
 
                                 <div class="mt-2 d-none">
                                     {{ form.file }}
@@ -228,8 +230,6 @@
             </script>
         {% endif %}
 
-        <link href="{% static 'assets/vendor/select2/4.1.0-rc.0/css/select2.min.css' %}" rel="stylesheet">
-        <script src="{% static 'assets/vendor/select2/4.1.0-rc.0/js/select2.min.js' %}"></script>
 
         <script>
             document.addEventListener("DOMContentLoaded", function () {

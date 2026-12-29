@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% block page_assets %}{% include "includes/document_assets.html" %}{% endblock %}
+
 {% block content %}
 
-<div class="pagetitle">
-  <h1>Приказ</h1>
+<div class="pagetitle doc-title">
+  <h1>{{ directive.get_doc_type_display }} №{{ directive.number }}</h1>
   <nav>
     <ol class="breadcrumb">
       <li class="breadcrumb-item"><a href="{% url 'authapp:home' %}">Главная</a></li>
@@ -12,7 +14,7 @@
   </nav>
 </div>
 
-<section class="section">
+<section class="section doc-detail">
   <div class="row">
     <div class="col-lg-12">
 
@@ -26,15 +28,15 @@
             </div>
 
             <div class="d-flex align-items-center gap-2 flex-wrap">
-              {% if user.is_superuser or perms.directive_app.create_directive_page %}
-                <a class="btn btn-sm btn-outline-primary"
+              {% if perms.directive_app.change_directive %}
+                <a class="btn btn-primary"
                    href="{% url 'directive_app:directive_edit' uuid=directive.uuid %}">
                   <i class="bi bi-pencil-square me-1"></i> Редактировать
                 </a>
               {% endif %}
 
-              {% if user.is_superuser or perms.directive_app.create_directive_page %}
-                <a class="btn btn-sm btn-success"
+              {% if perms.directive_app.add_authorization %}
+                <a class="btn btn-outline-primary"
                    href="{% url 'directive_app:authorization_create' directive_uuid=directive.uuid %}">
                   <i class="bi bi-plus-circle me-1"></i>
                   Добавить полномочие
@@ -60,26 +62,27 @@
               <strong>Примечание:</strong> {{ directive.note|default:"—" }}
             </div>
 
-            <div class="col-md-12">
-              <strong>Файл:</strong>
-              {% if directive.pdf_file %}
-                <a href="{% url 'directive_app:directive_open' uuid=directive.uuid %}" target="_blank">
-                  Открыть
-                </a>
-                <span class="text-muted mx-2">|</span>
-                <a href="{% url 'directive_app:directive_download' uuid=directive.uuid %}">
-                  Скачать
-                </a>
-              {% else %}
-                —
-              {% endif %}
-            </div>
           </div>
+          {% if directive.pdf_file %}
+            <div class="doc-actions mb-3">
+              <button type="button" class="btn btn-outline-primary" data-stored-file
+                      data-preview-url="{% url 'directive_app:directive_open' uuid=directive.uuid %}"
+                      data-preview-title="{{ directive }}">
+                <i class="bi bi-filetype-pdf me-1"></i>Просмотр приказа
+              </button>
+              <a class="btn btn-outline-secondary" href="{% url 'directive_app:directive_download' uuid=directive.uuid %}">
+                <i class="bi bi-download me-1"></i>Скачать PDF
+              </a>
+            </div>
+            {% include "includes/document_preview.html" only %}
+          {% else %}
+            <p class="text-muted">Файл приказа не прикреплён.</p>
+          {% endif %}
 
           <h5 class="mb-2">Полномочия по документу</h5>
 
           <div class="table-responsive">
-            <table class="table table-striped table-bordered align-middle w-100">
+            <table class="table align-middle w-100">
               <thead>
                 <tr>
                   <th>Организация</th>
@@ -101,7 +104,7 @@
                     <td>{{ a.valid_from|date:"d.m.Y" }}</td>
                     <td>{% if a.valid_to %}{{ a.valid_to|date:"d.m.Y" }}{% else %}—{% endif %}</td>
                     <td class="text-center text-nowrap">
-                      {% if user.is_superuser or perms.directive_app.create_directive_page %}
+                      {% if perms.directive_app.change_authorization %}
                         <a class="btn btn-sm btn-outline-primary"
                            href="{% url 'directive_app:authorization_edit' uuid=a.uuid %}"
                            title="Редактировать полномочие">

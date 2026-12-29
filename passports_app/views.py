@@ -9,8 +9,10 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.auth.mixins import PermissionRequiredMixin
-from django.db import transaction
-from django.db.models import F
+from django.db.models import CharField, F, Q, Value
+from django.db.models.functions import Cast, Concat, Substr
+from django.template.loader import get_template
+from django.middleware.csrf import get_token
 from django.http import FileResponse, Http404, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -18,7 +20,9 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods
+
+from authapp.registry_cleanup import confirm_cleanup
 
 from .forms import PassportUploadForm, PassportUpdateForm
 from .models import Passport, Material, PassportShareLink
@@ -101,33 +105,61 @@ class PassportsListView(PermissionRequiredMixin, View):
     def get(self, request):
         needs_review_filter_on = request.GET.get("needs_review") == "1"
 
-        qs = (
-            Passport.objects.select_related("material")
-            .only(
-                "id",
-                "document_name",
-                "document_number",
-                "document_date",
-                "document_date_text",
-                "needs_review",
-                "material__name",
-            )
-            .order_by("-created_at")
-        )
+        if "draw" not in request.GET:
+            return render(request, "passports_app/passports_list.html", {
+                "needs_review_filter_on": needs_review_filter_on,
+                "needs_review_count": Passport.objects.filter(needs_review=True).count(),
+            })
 
-        needs_review_count = Passport.objects.filter(needs_review=True).count()
+        def integer(key, default):
+            try:
+                return max(0, int(request.GET.get(key, default)))
+            except ValueError:
+                return default
+
+        qs = Passport.objects.select_related("material").only(
+            "id", "document_name", "document_number", "document_date",
+            "document_date_text", "needs_review", "material__name",
+        )
         if needs_review_filter_on:
             qs = qs.filter(needs_review=True)
-
-        return render(
-            request,
-            "passports_app/passports_list.html",
-            {
-                "passports": qs,
-                "needs_review_filter_on": needs_review_filter_on,
-                "needs_review_count": needs_review_count,
-            },
-        )
+        total = qs.count()
+        search = request.GET.get("search[value]", "").strip()
+        if search:
+            # Дата на экране — ДД.ММ.ГГГГ, текстовая дата имеет приоритет.
+            iso = Cast("document_date", CharField())
+            qs = qs.alias(formatted_date=Concat(
+                Substr(iso, 9, 2), Value("."), Substr(iso, 6, 2), Value("."), Substr(iso, 1, 4),
+            )).filter(
+                Q(material__name__icontains=search) | Q(document_name__icontains=search)
+                | Q(document_number__icontains=search) | Q(document_date_text__icontains=search)
+                | Q(document_date_text="", document_date__isnull=False, formatted_date__contains=search)
+            )
+        filtered = qs.count() if search else total
+        columns = {0: "material__name", 1: "document_name", 2: "document_number", 3: "document_date"}
+        index = integer("order[0][column]", 4)
+        if request.GET.get("columns[0][data]") == "id":
+            index -= 1
+        column = columns.get(index) if "order[0][column]" in request.GET else None
+        order = ["-created_at"]
+        if column:
+            prefix = "-" if request.GET.get("order[0][dir]") == "desc" else ""
+            order = [prefix + column]
+            if column == "document_date":
+                order.append(prefix + "document_date_text")
+        length = min(100, max(1, integer("length", 25)))
+        start = min(integer("start", 0), filtered)
+        actions = get_template("passports_app/row_actions.html")
+        context = {"can_delete": request.user.has_perm("passports_app.delete_passport"),
+                   "csrf_token": get_token(request)}
+        rows = [{
+            "id": item.pk, "material": item.material.name if item.material else "—",
+            "document": item.document_name, "number": item.document_number or "—",
+            "date": item.document_date_display or "—", "review": item.needs_review,
+            "actions": actions.render({**context, "p": item}),
+        } for item in qs.order_by(*order, "-pk")[start:start + length]]
+        return JsonResponse({"draw": integer("draw", 0), "recordsTotal": total,
+                             "recordsFiltered": filtered, "data": rows})
 
 
 class PassportUploadView(PermissionRequiredMixin, View):
@@ -372,13 +404,9 @@ def is_superuser(user):
     return user.is_authenticated and user.is_superuser
 
 
-@require_POST
+@require_http_methods(["GET", "POST"])
 @user_passes_test(is_superuser)
-@transaction.atomic
 def delete_all_passports(request):
-    """
-    Удаляет ВСЕ паспорта из БД.
-    transaction.atomic — чтобы либо удалилось всё, либо ничего.
-    """
-    Passport.objects.all().delete()
-    return redirect("passports:passports_list")
+    return confirm_cleanup(
+        request, Passport, "Паспорта", "passports:passports_list",
+    )

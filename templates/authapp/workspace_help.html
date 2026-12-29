@@ -1,0 +1,208 @@
+{% if user.is_superuser or perms.documents_app.view_box_label_page or perms.documents_app.add_documentbatch or perms.documents_app.view_documentbatch %}
+<details id="faq-documents">
+    <summary>Комплекты ИД и наклейки</summary>
+    <div class="mb-3">
+        <div class="fw-semibold">Для чего нужен раздел</div>
+        <div class="text-muted">
+            Раздел используется для подготовки комплектов исполнительной документации:
+            система подбирает акты по проектам и отчётному периоду, помогает проверить
+            состав комплекта и сформировать итоговые документы.
+        </div>
+    </div>
+    <div class="mb-3">
+        <div class="fw-semibold">Типовой сценарий</div>
+        <ol class="mb-0 ps-3">
+            <li>Открыть создание комплекта или список уже созданных комплектов.</li>
+            <li>Выбрать проекты и период.</li>
+            <li>Проверить найденные акты и при необходимости добавить акт вручную.</li>
+            <li>Проверить порядок, листы и замечания по проектам.</li>
+            <li>Сгенерировать документы и открыть результат для проверки.</li>
+        </ol>
+    </div>
+    <div class="mb-0">
+        <div class="fw-semibold">Если акт не попал в комплект</div>
+        <ul class="mb-0 ps-3">
+            <li>Проверьте, привязан ли акт к нужному проекту.</li>
+            <li>Проверьте дату окончания работ: отчётный месяц считается по ней.</li>
+            <li>Если акт нужен вне автоматической выборки, добавьте его вручную в комплект.</li>
+        </ul>
+    </div>
+</details>
+{% endif %}
+{% if user.is_superuser or perms.acts_app.view_act or perms.acts_app.add_act %}
+<details id="faq-acts">
+    <summary>Акты</summary>
+    <div class="mb-3">
+        <div class="fw-semibold">Как создать акт</div>
+        <ol class="mb-0 ps-3">
+            <li>Нажмите «Создать АОСР», выберите один или несколько шифров проекта и нажмите «Продолжить».</li>
+            <li>Укажите номер, дату акта, выполненные работы и их даты.</li>
+            <li>Добавьте согласования, материалы и приложения. Для незавершённого акта отметьте «Черновик».</li>
+            <li>После создания проверьте подписантов, приказы и печатные формы.</li>
+        </ol>
+    </div>
+    <div class="mb-3">
+        <div class="fw-semibold">Как считается период</div>
+        <div class="text-muted">
+            Отчётный месяц определяется датой окончания работ. Проверьте её, если акт
+            не попал в выборку, статистику, комплект или архив. Дата самого акта используется
+            при печати и подборе подписантов и приказов.
+        </div>
+    </div>
+    <div class="mb-3">
+        <div class="fw-semibold">Как выгрузить акты за период</div>
+        <div class="text-muted">
+            Откройте <strong>Акты → Выгрузка за период</strong>, выберите период,
+            пользователя или проект и скачайте архив. В архив попадут DOCX актов и
+            реестры материалов, если они есть. Файлы раскладываются по папкам проектов.
+        </div>
+    </div>
+    <div class="mb-0">
+        <div class="fw-semibold">Что проверить, если печатная форма не та</div>
+        <ul class="mb-0 ps-3">
+            <li>Дату акта, даты работ и выбранные проекты.</li>
+            <li>Подписантов и выбранные приказы.</li>
+            <li>Материалы, количество листов и приложения.</li>
+            <li>Наличие PDF/DOCX после сохранения.</li>
+        </ul>
+    </div>
+</details>
+{% endif %}
+{% if user.is_superuser or perms.passports_app.view_passport or perms.passports_app.add_passport %}
+<details id="faq-passports">
+    <summary>Паспорта</summary>
+    <div class="mb-3">
+        <div class="fw-semibold">Для чего нужен раздел</div>
+        <div class="text-muted">
+            Здесь хранятся паспорта материалов. Их можно загружать, проверять,
+            привязывать к материалам и выбирать при создании акта.
+        </div>
+    </div>
+    <div class="mb-3">
+        <div class="fw-semibold">Как выбрать паспорт в акте</div>
+        <div class="text-muted">
+            В разделе «Материалы» нажмите «Выбрать паспорта». Найдите документы по материалу,
+            названию или номеру. Отметьте нужные строки и нажмите «Добавить выбранные».
+            Выбор сохраняется между страницами поиска. Для просмотра файла нажмите PDF.
+        </div>
+    </div>
+    <div class="mb-0">
+        <div class="fw-semibold">Если паспорт не находится</div>
+        <ul class="mb-0 ps-3">
+            <li>Проверьте, загружен ли файл паспорта.</li>
+            <li>Проверьте название материала, номер и дату документа.</li>
+            <li>Если паспорт загружен с неполными данными, откройте карточку и поправьте поля.</li>
+        </ul>
+    </div>
+</details>
+{% endif %}
+{% if user.is_superuser or perms.projects_app.view_projects_page %}
+<details id="faq-projects">
+    <summary>Проекты</summary>
+    <div class="mb-3">
+        <div class="fw-semibold">Где используются проекты</div>
+        <div class="text-muted">
+            Проекты используются в актах, комплектах исполнительной документации,
+            выгрузке архивов и фильтрах. Шифр проекта определяет папку, в которую
+            попадут акты при массовой выгрузке.
+        </div>
+    </div>
+    <div class="mb-0">
+        <div class="fw-semibold">Что проверить в карточке проекта</div>
+        <ul class="mb-0 ps-3">
+            <li>Полный шифр проекта.</li>
+            <li>Классификаторы: линия, стадия, этап, участок, раздел.</li>
+            <li>Корректность названия и привязок, если проект используется в документах.</li>
+        </ul>
+    </div>
+</details>
+{% endif %}
+{% if user.is_superuser or perms.directive_app.view_directive %}
+<details id="faq-directives">
+    <summary>Приказы</summary>
+    <div class="mb-3">
+        <div class="fw-semibold">Как приказы связаны с актами</div>
+        <div class="text-muted">
+            При сохранении и предпросмотре акта система подбирает полномочия
+            подписантов на дату акта. Если на одну роль найдено несколько действующих
+            приказов, пользователь выбирает нужный вручную.
+        </div>
+    </div>
+    <div class="mb-0">
+        <div class="fw-semibold">Если подписант не подтягивается</div>
+        <ul class="mb-0 ps-3">
+            <li>Проверьте организацию в строке подписанта.</li>
+            <li>Проверьте срок действия приказа.</li>
+            <li>Проверьте роль полномочия и дату акта.</li>
+        </ul>
+    </div>
+</details>
+{% endif %}
+{% if user.is_superuser or perms.orgs_app.view_organization or perms.orgs_app.view_person or perms.orgs_app.view_personnrs %}
+<details id="faq-orgs">
+    <summary>Организации</summary>
+    <div class="mb-3">
+        <div class="fw-semibold">Для чего нужен раздел</div>
+        <div class="text-muted">
+            Здесь ведутся организации, сотрудники и НРС. Эти данные используются в
+            подписантах актов, приказах и печатных формах.
+        </div>
+    </div>
+    <div class="mb-0">
+        <div class="fw-semibold">Что проверить при ошибке в печати</div>
+        <ul class="mb-0 ps-3">
+            <li>Краткое и полное название организации.</li>
+            <li>ФИО и должность человека.</li>
+            <li>Данные НРС и сроки действия, если они нужны для роли.</li>
+        </ul>
+    </div>
+</details>
+{% endif %}
+{% if user.is_superuser or perms.approvals_app.view_approvals_done_page or perms.approvals_app.view_approvals_pending_page %}
+<details id="faq-approvals">
+    <summary>Согласования</summary>
+    <div class="mb-3">
+        <div class="fw-semibold">Как используются согласования</div>
+        <div class="text-muted">
+            Согласования можно добавлять в акт как дополнительные сведения. При выборе
+            согласования в акте доступна кнопка <strong>PDF</strong>, чтобы открыть
+            исходный файл в новой вкладке.
+        </div>
+    </div>
+    <div class="mb-0">
+        <div class="fw-semibold">Если согласования нет в списке выбора</div>
+        <ul class="mb-0 ps-3">
+            <li>Проверьте, загружено ли оно в раздел согласований.</li>
+            <li>Проверьте описание и проект, если поиск идёт по шифру.</li>
+            <li>Проверьте, что у записи есть PDF-файл, если нужен предпросмотр.</li>
+        </ul>
+    </div>
+</details>
+{% endif %}
+{% if user.is_staff %}
+<details id="faq-admin">
+    <summary>Администрирование</summary>
+    <div class="mb-3">
+        <div class="fw-semibold">Статистика</div>
+        <div class="text-muted">
+            Раздел показывает количество актов по пользователям и фильтрам. Период
+            считается по отчётному месяцу акта, то есть по дате окончания работ.
+        </div>
+    </div>
+    <div class="mb-3">
+        <div class="fw-semibold">Бэкапы</div>
+        <div class="text-muted">
+            Ручной бэкап включает dump PostgreSQL, папку <code>media/</code> и
+            <code>meta.json</code>. Перед миграциями deploy создаёт pre-migrate backup
+            автоматически.
+        </div>
+    </div>
+    <div class="mb-0">
+        <div class="fw-semibold">Админка</div>
+        <div class="text-muted">
+            Используйте Django-админку для точечной правки записей, пользователей и
+            прав доступа. Массовые действия лучше выполнять только после бэкапа.
+        </div>
+    </div>
+</details>
+{% endif %}

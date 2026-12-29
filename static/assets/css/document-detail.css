@@ -1,0 +1,54 @@
+/* Shared document pages */
+.doc-title, .doc-actions, .doc-toolbar, .doc-preview-bar, .doc-preview-message {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.doc-title { gap: 4px 12px; }
+.doc-title nav { flex-basis: 100%; }
+.doc-title, .doc-detail { overflow-wrap: anywhere; }
+.doc-toolbar, .doc-preview {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+.doc-toolbar { padding: 12px 16px; gap: 12px 20px; }
+.doc-toolbar .doc-edit { margin-right: auto; }
+#documentData { scroll-margin-top: 76px; }
+.doc-detail .doc-actions form { margin: 0; }
+#main [data-preview-url][aria-expanded="true"] { background: var(--primary); color: white; }
+.doc-count { color: var(--muted); font: 400 .86rem "Segoe UI", sans-serif; float: right; }
+.doc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+    gap: 16px;
+    padding: 4px 0 18px;
+    border-bottom: 1px solid var(--line);
+}
+.doc-grid dt, .doc-facts dt { font-weight: 500; color: var(--muted); }
+.doc-grid dd { margin: 3px 0 0; font-weight: 600; }
+.doc-facts { row-gap: 10px; }
+.doc-facts dd { margin-bottom: 0; }
+.doc-detail > .row.g-3 .card { margin-bottom: 0; }
+.doc-preview { scroll-margin-block: 74px 16px; overflow: hidden; }
+.doc-preview-bar { justify-content: space-between; padding: 12px 16px; }
+.doc-preview-bar h2 { font-size: 1rem; font-weight: 600; margin: 0; }
+.doc-preview-message { justify-content: center; padding: 24px; background: #f3f6fa; color: var(--muted); }
+.doc-preview iframe { width: 100%; height: 68vh; border: 0; background: #edf2f8; vertical-align: top; }
+@media (min-width: 992px) {
+    .doc-sticky { position: sticky; top: 76px; }
+    .doc-sticky iframe { height: calc(100dvh - 174px); min-height: 340px; }
+}
+@media (max-width: 767.98px) {
+    .doc-toolbar { padding: 12px; }
+    .doc-toolbar .doc-actions { width: 100%; }
+    .doc-toolbar .doc-actions > * { flex: 1 1 auto; }
+    .doc-toolbar form button { width: 100%; }
+    .doc-detail .doc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .doc-facts { row-gap: 3px; }
+    .doc-facts dd { margin-bottom: 9px; }
+    #main .doc-detail .appendix-label { white-space: normal; }
+    .doc-preview-bar { padding: 10px; }
+}

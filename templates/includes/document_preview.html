@@ -1,0 +1,22 @@
+<section class="doc-preview" id="pdfPreview" aria-labelledby="pdfPreviewTitle" {% if not source %}hidden{% endif %}>
+    <div class="doc-preview-bar">
+        <h2 id="pdfPreviewTitle" tabindex="-1">{{ heading|default:"Предпросмотр PDF" }}</h2>
+        <div class="doc-actions">
+            <a class="btn btn-sm btn-outline-primary" data-open-pdf href="{{ source }}" target="_blank" rel="noopener">
+                <i class="bi bi-box-arrow-up-right me-1"></i>В новой вкладке
+            </a>
+            {% if source %}
+                <a class="btn btn-sm btn-outline-secondary d-lg-none" href="#documentData">К данным</a>
+            {% else %}
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-close-pdf>
+                    <i class="bi bi-x-lg me-1"></i>Закрыть
+                </button>
+            {% endif %}
+        </div>
+    </div>
+    <div class="doc-preview-message" hidden>
+        <span role="status"></span>
+        <button type="button" class="btn btn-outline-primary btn-sm" data-retry-pdf hidden>Повторить</button>
+    </div>
+    <iframe id="pdfPreviewFrame" title="{{ heading|default:'Предпросмотр PDF' }}" {% if source %}src="{{ source }}#view=FitH"{% else %}hidden{% endif %}></iframe>
+</section>

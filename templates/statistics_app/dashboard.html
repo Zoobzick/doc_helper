@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 
+{% load static %}
 {% block title %}Статистика{% endblock %}
 
 {% block content %}
@@ -236,6 +237,7 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="{% static 'assets/vendor/chart.js/chart.umd.js' %}"></script>
     {{ block.super }}
     <script>
         (function () {

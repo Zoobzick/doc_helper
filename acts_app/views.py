@@ -2052,6 +2052,7 @@ class PassportsDatatableView(LoginRequiredMixin, PermissionRequiredMixin, View):
             "document_name",
             "document_number",
             "document_date",
+            "document_date_text",
             "sheets_count",
             "material__name",
         )
@@ -2132,13 +2133,15 @@ class ActCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
     def get(self, request: HttpRequest) -> HttpResponse:
         return self.new_form(request, {}, {})
 
-    def new_form(self, request, initial, source):
+    def new_form(self, request, initial, source, *, materials=None):
         projects_form = ActProjectsForm()
         _set_projects_queryset_for_form(projects_form, selected_ids=[])
 
         act_form = ActForm(initial=initial)
 
-        material_fs = ActMaterialFormSet(prefix="mat", initial=[{}])
+        material_fs = ActMaterialFormSet(prefix="mat", initial=materials or [])
+        if materials:
+            material_fs.extra = len(materials)
         attach_fs = ActAttachmentCreateFormSet(prefix="att", act_number="")
 
         return render(
@@ -2148,6 +2151,7 @@ class ActCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 "projects_form": projects_form,
                 "form": act_form,
                 "material_formset": material_fs,
+                "registry_count": len(materials or []),
                 "attachment_formset": attach_fs,
                 "mode": "create",
                 **source,
@@ -2156,8 +2160,35 @@ class ActCreateView(LoginRequiredMixin, PermissionRequiredMixin, View):
             },
         )
 
+    def from_registry(self, request):
+        from passports_app.models import Passport
+
+        if not request.user.has_perm("passports_app.view_passport"):
+            return self.handle_no_permission()
+        raw = request.POST.getlist("registry_passport")
+        ids = list(dict.fromkeys(int(v) for v in raw if v.isascii() and v.isdigit() and len(v) <= 18))
+        if not ids or len(ids) != len(raw) or len(ids) > 250:
+            messages.error(request, "Выберите от 1 до 250 разных паспортов для нового акта.")
+            return redirect("passports:passports_list")
+        records = Passport.objects.select_related("material").in_bulk(ids)
+        if len(records) != len(ids):
+            messages.error(request, "Состав паспортов изменился. Проверьте выбор в реестре.")
+            return redirect("passports:passports_list")
+        materials = []
+        for pk in ids:
+            item = records[pk]
+            materials.append({
+                "passport": pk, "manual_name": item.material.name if item.material else "",
+                "manual_doc_name": item.document_name, "manual_doc_no": item.document_number,
+                "manual_doc_date": item.document_date, "manual_doc_date_text": item.document_date_text,
+                "sheets_count": item.sheets_count,
+            })
+        return self.new_form(request, {}, {}, materials=materials)
+
     @transaction.atomic
     def post(self, request: HttpRequest) -> HttpResponse:
+        if "registry_passport" in request.POST:
+            return self.from_registry(request)
         source = {}
         if "journal_ids" in request.POST or "journal_source" in request.POST:
             try:

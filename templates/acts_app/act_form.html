@@ -5,18 +5,18 @@
 {% block extra_css %}
 
     <link href="{% static 'assets/css/act_form.css' %}" rel="stylesheet">
+    <link href="{% static 'assets/css/document-workspace.css' %}" rel="stylesheet">
 
 {% endblock %}
 
-
-{% block datatables_scripts %}
-    <script src="{% static 'assets/vendor/jquery/jquery-3.7.1.min.js' %}"></script>
-    <script src="{% static 'assets/vendor/datatables/1.13.8/js/jquery.dataTables.min.js' %}"></script>
-    <script src="{% static 'assets/vendor/datatables/1.13.8/js/dataTables.bootstrap5.min.js' %}"></script>
-{% endblock %}
 
 {% block title %}
     {% if mode == "create" %}Создать акт{% else %}Редактировать акт{% endif %}
+{% endblock %}
+
+{% block page_assets %}
+    {% include "includes/datatables_assets.html" %}
+    <script defer src="{% static 'assets/vendor/htmx/1.9.12/htmx.min.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -43,7 +43,7 @@
         </nav>
     </div>
 
-    <section class="section">
+    <section class="section document-workspace">
         <form method="post" enctype="multipart/form-data" id="act-form" novalidate
               data-recovery-key="act-create-v1:{{ request.user.pk }}" data-mode="{{ mode }}"
               data-bound="{% if form.is_bound %}1{% else %}0{% endif %}"
@@ -60,6 +60,11 @@
                         {% endif %}
                         <a href="{% url 'journals:ojr' %}">Вернуться в ОЖР</a>
                     </div>
+                {% endif %}
+                {% if registry_count %}
+                    <p class="alert alert-info" id="registry-import">
+                        Из реестра добавлено паспортов — {{ registry_count }}. Выберите проект и проверьте раздел «Материалы».
+                    </p>
                 {% endif %}
                 <input type="hidden" name="recovery_token" value="{{ request.POST.recovery_token|default:'' }}">
                 <div id="act-recovery-offer" class="alert alert-info" hidden>
@@ -98,7 +103,7 @@
                                 <span class="input-group-text"><i class="bi bi-search"></i></span>
                                 <input type="text"
                                        class="form-control"
-                                       id="project-search"
+                                       id="project-search" aria-label="Поиск проекта"
                                        placeholder="Поиск проекта…">
                             </div>
                         </div>
@@ -159,27 +164,35 @@
 
                 {# сюда переносим единственный блок “Шифры проектов” #}
                 <div class="mb-3" id="selected-projects-box-placeholder"></div>
+                <nav class="act-sections" aria-label="Разделы акта">
+                    <a href="#act-main">Основное</a>
+                    <a href="#act-approvals">Согласования</a>
+                    <a href="#act-materials">Материалы</a>
+                    <a href="#act-documents">Приложения</a>
+                    <a href="#act-parties-block">Подписанты</a>
+                    <a href="#act-save">К сохранению ↓</a>
+                </nav>
 
                 <!-- ОСНОВНОЕ -->
                 <div class="card mb-3">
                     <div class="card-body pt-3">
-                        <h5 class="card-title mb-3">Основное</h5>
+                        <h5 id="act-main" class="card-title mb-3">Основное</h5>
 
                         <div class="row g-3 align-items-start">
                             <div class="col-12 col-lg-6">
                                 <div class="row g-3">
                                     <div class="col-6">
-                                        <label class="form-label">{{ form.number.label }}</label>
+                                        <label class="form-label" for="{{ form.number.id_for_label }}">{{ form.number.label }}</label>
                                         {{ form.number }}
                                     </div>
 
                                     <div class="col-6">
-                                        <label class="form-label">{{ form.act_date.label }}</label>
+                                        <label class="form-label" for="{{ form.act_date.id_for_label }}">{{ form.act_date.label }}</label>
                                         {{ form.act_date }}
                                     </div>
 
                                     <div class="col-12">
-                                        <label class="form-label">{{ form.work_name.label }}</label>
+                                        <label class="form-label" for="{{ form.work_name.id_for_label }}">{{ form.work_name.label }}</label>
                                         {{ form.work_name }}
                                     </div>
                                 </div>
@@ -188,30 +201,30 @@
                             {# В 1 столбец: дата начала / дата окончания / экземпляры #}
                             <div class="col-12 col-lg-3">
                                 <div class="mb-2">
-                                    <label class="form-label">{{ form.work_start_date.label }}</label>
+                                    <label class="form-label" for="{{ form.work_start_date.id_for_label }}">{{ form.work_start_date.label }}</label>
                                     {{ form.work_start_date }}
                                 </div>
 
                                 <div class="mb-2">
-                                    <label class="form-label">{{ form.work_end_date.label }}</label>
+                                    <label class="form-label" for="{{ form.work_end_date.id_for_label }}">{{ form.work_end_date.label }}</label>
                                     {{ form.work_end_date }}
                                 </div>
 
                                 <div class="mb-2">
-                                    <label class="form-label">{{ form.copies_count.label }}</label>
+                                    <label class="form-label" for="{{ form.copies_count.id_for_label }}">{{ form.copies_count.label }}</label>
                                     {{ form.copies_count }}
                                     <div class="form-text">По умолчанию 3.</div>
                                 </div>
                             </div>
 
                             <div class="col-12">
-                                <label class="form-label">{{ form.allow_next_works_text.label }}</label>
+                                <label class="form-label" for="{{ form.allow_next_works_text.id_for_label }}">{{ form.allow_next_works_text.label }}</label>
                                 {{ form.allow_next_works_text }}
                             </div>
 
 
                             <div class="col-12">
-                                <label class="form-label">{{ form.work_norms_text.label }}</label>
+                                <label class="form-label" for="{{ form.work_norms_text.id_for_label }}">{{ form.work_norms_text.label }}</label>
                                 {{ form.work_norms_text }}
                             </div>
 
@@ -222,13 +235,13 @@
                 <div class="card mt-3">
                     <div class="card-body pt-3">
                         <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-2">
-                            <h5 class="card-title p-0 m-0">Согласования</h5>
+                            <h5 id="act-approvals" class="card-title p-0 m-0">Согласования</h5>
 
                             <button type="button"
                                     class="btn btn-outline-primary btn-sm"
                                     data-bs-toggle="modal"
                                     data-bs-target="#approvalsChooseModal">
-                                <i class="bi bi-database me-1"></i>Добавить из БД
+                                <i class="bi bi-database me-1"></i>Выбрать согласования
                             </button>
                         </div>
 
@@ -285,11 +298,11 @@
                 <div class="card mb-3">
                     <div class="card-body pt-3">
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
-                            <h5 class="card-title mb-0">Материалы</h5>
+                            <h5 id="act-materials" class="card-title mb-0">Материалы</h5>
 
                             <div class="d-flex gap-2">
                                 <button type="button" class="btn btn-sm btn-outline-primary" id="add-material-from-db">
-                                    <i class="bi bi-database-add me-1"></i>Добавить из БД
+                                    <i class="bi bi-database-add me-1"></i>Выбрать паспорта
                                 </button>
 
                                 <button type="button" class="btn btn-sm btn-outline-primary" id="add-material">
@@ -414,7 +427,7 @@
                 <div class="card mb-3">
                     <div class="card-body pt-3">
                         <div class="d-flex justify-content-between align-items-center">
-                            <h5 class="card-title mb-0">Предъявлены документы, подтверждающие соответствие работ</h5>
+                            <h5 id="act-documents" class="card-title mb-0">Предъявлены документы, подтверждающие соответствие работ</h5>
                             <button type="button" class="btn btn-sm btn-outline-primary" id="add-attachment">
                                 <i class="bi bi-plus-lg me-1"></i>Добавить документ
                             </button>
@@ -566,7 +579,7 @@
                     {% endif %}
                 </div>
 
-                <div class="form-check form-switch mb-3">
+                <div id="act-save" class="form-check form-switch mb-3">
                     {{ form.is_draft }}
                     <label class="form-check-label" for="{{ form.is_draft.id_for_label }}">Черновик</label>
                 </div>
@@ -597,11 +610,11 @@
     </section>
 
     <!-- МОДАЛКА ВЫБОРА ПАСПОРТА -->
-    <div class="modal fade" id="passportModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="passportModal" aria-labelledby="passportTitle" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Выбор паспорта из БД</h5>
+                    <h5 class="modal-title" id="passportTitle">Паспорта материалов</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
                 </div>
 
@@ -610,7 +623,8 @@
                         <table id="passportPickTable" class="table table-striped table-bordered align-middle w-100">
                             <thead>
                             <tr>
-                                <th style="width: 40px;"></th>
+                                <th style="width: 40px;"><input type="checkbox" class="form-check-input" id="pick-page"
+                                    aria-label="Выбрать доступные паспорта на странице" disabled></th>
                                 <th>Материал</th>
                                 <th>Документ</th>
                                 <th>№</th>
@@ -629,7 +643,8 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-                    <button type="button" class="btn btn-primary" id="btnPickPassports">Добавить выбранные</button>
+                    <span class="me-auto order-first" id="pick-count" role="status"></span>
+                    <button type="button" class="btn btn-primary" id="btnPickPassports" disabled>Добавить выбранные</button>
                 </div>
             </div>
         </div>
@@ -693,7 +708,6 @@
 
 
     {# HTMX (нужен для блока подписантов) #}
-    <script src="{% static 'assets/vendor/htmx/1.9.12/htmx.min.js' %}"></script>
     <script>
         document.body.addEventListener('htmx:configRequest', function (event) {
             const token = document.querySelector('input[name="csrfmiddlewaretoken"]')?.value;
@@ -701,7 +715,6 @@
         });
     </script>
 
-    <link rel="stylesheet" href="{% static 'assets/vendor/datatables/1.13.8/css/dataTables.bootstrap5.min.css' %}">
 
     <style>
         /* чипы выбранных проектов */
@@ -1237,16 +1250,10 @@
             let passportDT = null;
             let passportModalNeedsReload = false;
 
-            // (currentHiddenId) hidden input id в строке, куда пишем первый выбранный паспорт
-            let currentHiddenId = null;
-
-            // ✅ сохраняем выбор между поиском/пагинацией
-            const selectedPassportIds = new Set();         // (selectedPassportIds) ids выбранных паспортов
-            const selectedPassportPayload = new Map();     // (selectedPassportPayload) id -> {id, material, doc_name, doc_no, doc_date, doc_date_iso, sheets_count}
-
-            function getHiddenInputById(hiddenId) {
-                return document.getElementById(hiddenId);
-            }
+            const selectedPassportPayload = new Map();
+            const pageChoice = document.getElementById("pick-page");
+            const openPicker = document.getElementById("add-material-from-db");
+            let existing = new Set();
 
             function _isMaterialRowDeleted(row) {
                 return _isRowMarkedDeleted(row, "mat");
@@ -1271,11 +1278,8 @@
                 return `${m[3]}-${m[2]}-${m[1]}`;
             }
 
-            function fillMaterialRowWithPassport(row, payload, hiddenIdToUse) {
-                const hidden = hiddenIdToUse
-                    ? getHiddenInputById(hiddenIdToUse)
-                    : row.querySelector('input[type="hidden"][id$="-passport"]');
-
+            function fillMaterialRowWithPassport(row, payload) {
+                const hidden = row.querySelector('input[type="hidden"][id$="-passport"]');
                 if (hidden) hidden.value = payload.id || "";
 
                 const inpMaterial = row.querySelector('input[name$="-manual_name"]');
@@ -1301,10 +1305,8 @@
                 if (!id) return;
 
                 if (checked) {
-                    selectedPassportIds.add(id);
                     selectedPassportPayload.set(id, payload);
                 } else {
-                    selectedPassportIds.delete(id);
                     selectedPassportPayload.delete(id);
                 }
             }
@@ -1325,13 +1327,29 @@
                 };
             }
 
-            function _syncCheckboxStateOnDraw() {
-                // ✅ после любого поиска/пагинации восстанавливаем чекбоксы
-                document.querySelectorAll('#passportPickTable input.passport-pick-cb').forEach(cb => {
-                    const id = String(cb.value || "").trim();
-                    cb.checked = selectedPassportIds.has(id);
-                });
+            function pageBoxes() {
+                return modalEl.querySelectorAll("tbody .passport-pick-cb:not(:disabled)");
             }
+
+            function updateSelection() {
+                const boxes = [...pageBoxes()];
+                const visible = boxes.filter(cb => cb.checked).length;
+                pageChoice.disabled = boxes.length === 0;
+                pageChoice.checked = visible > 0 && visible === boxes.length;
+                pageChoice.indeterminate = visible > 0 && visible < boxes.length;
+                const count = selectedPassportPayload.size;
+                btnPickMany.disabled = !count;
+                document.getElementById("pick-count").textContent =
+                    `Выбрано ${count} · на других страницах или вне поиска ${count - visible}`;
+            }
+
+            pageChoice.addEventListener("change", () => {
+                for (const cb of pageBoxes()) {
+                    cb.checked = pageChoice.checked;
+                    _togglePassportSelected(_readPayloadFromTr(cb.closest("tr")), cb.checked);
+                }
+                updateSelection();
+            });
 
             function ensurePassportDataTable() {
                 if (passportDT) return passportDT;
@@ -1356,12 +1374,12 @@
                         {
                             data: null,
                             render: function (data, type, row) {
-                                return `<input type="checkbox" class="passport-pick-cb" value="${row.id}">`;
+                                return `<input type="checkbox" class="passport-pick-cb form-check-input" value="${row.id}">`;
                             }
                         },
-                        {data: "material"},
-                        {data: "doc_name"},
-                        {data: "doc_no"},
+                        {data: "material", render: $.fn.dataTable.render.text()},
+                        {data: "doc_name", render: $.fn.dataTable.render.text()},
+                        {data: "doc_no", render: $.fn.dataTable.render.text()},
                         {data: "doc_date", render: $.fn.dataTable.render.text()},
                         {data: "sheets_count"},
                         {
@@ -1375,6 +1393,10 @@
                         },
                     ],
                     rowCallback: function (row, data) {
+                        const cb = row.querySelector(".passport-pick-cb");
+                        cb.disabled = existing.has(String(data.id));
+                        cb.checked = cb.disabled || selectedPassportPayload.has(String(data.id));
+                        cb.setAttribute("aria-label", (cb.disabled ? "Уже добавлен " : "Выбрать ") + data.doc_no + " " + data.material);
                         row.dataset.passportId = data.id;
                         row.dataset.material = data.material || "";
                         row.dataset.docName = data.doc_name || "";
@@ -1389,7 +1411,7 @@
                 $('#passportPickTable tbody').on('click', 'tr', function (e) {
                     if (e.target && e.target.closest('input, a, button')) return;
                     const cb = this.querySelector('input.passport-pick-cb');
-                    if (!cb) return;
+                    if (!cb || cb.disabled) return;
                     cb.checked = !cb.checked;
                     cb.dispatchEvent(new Event("change", {bubbles: true}));
                 });
@@ -1401,25 +1423,31 @@
                     const payload = _readPayloadFromTr(tr);
                     if (!payload) return;
                     _togglePassportSelected(payload, cb.checked);
+                    updateSelection();
                 });
 
                 $('#passportPickTable').on('draw.dt', function () {
-                    _syncCheckboxStateOnDraw();
+                    updateSelection();
                 });
 
                 return passportDT;
             }
 
-            function openPassportModal(hiddenId) {
-                currentHiddenId = hiddenId;
-
-                selectedPassportIds.clear();
+            openPicker?.addEventListener("click", () => {
                 selectedPassportPayload.clear();
-
+                existing = getPickedPassportIdsOnPage();
+                modalEl.querySelectorAll(".passport-pick-cb").forEach(cb => {
+                    cb.disabled = cb.checked = existing.has(cb.value);
+                });
+                updateSelection();
                 passportModalNeedsReload = !!passportDT;
-                const bsModal = bootstrap.Modal.getOrCreateInstance(modalEl);
-                bsModal.show();
-            }
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            });
+
+            modalEl.addEventListener("hidden.bs.modal", () => {
+                selectedPassportPayload.clear();
+                openPicker.focus({preventScroll: true});
+            });
 
             modalEl?.addEventListener("shown.bs.modal", function () {
                 const dt = ensurePassportDataTable();
@@ -1435,81 +1463,18 @@
                     return;
                 }
 
-                dt.draw(false);
             });
 
-            btnPickMany?.addEventListener("click", function () {
-                if (!currentHiddenId) return;
-
-                // ✅ берём выбор из Set/Map (он переживает поиск/пагинацию)
-                const picked = [];
-                for (const id of selectedPassportIds) {
-                    const payload = selectedPassportPayload.get(id);
-                    if (payload) picked.push(payload);
-                }
-
-                if (!picked.length) return;
-
+            btnPickMany.addEventListener("click", () => {
+                btnPickMany.disabled = true;
                 const already = getPickedPassportIdsOnPage();
-
-                const targetHidden = getHiddenInputById(currentHiddenId);
-                const targetRow = targetHidden ? targetHidden.closest("tr") : null;
-
-                // 1) первый паспорт — в строку, из которой открывали модалку
-                if (targetRow) {
-                    // ищем первый НЕ-дубликат
-                    let first = null;
-                    while (picked.length) {
-                        const cand = picked.shift();
-                        if (!already.has(String(cand.id))) {
-                            first = cand;
-                            break;
-                        }
-                    }
-
-                    if (first) {
-                        fillMaterialRowWithPassport(targetRow, first, currentHiddenId);
-                        already.add(String(first.id));
-                    } else {
-                        // ✅ все выбранные оказались дублями -> чтобы не оставлять пустую строку
-                        // удаляем созданную пустую строку (если она новая/пустая)
-                        const hid = targetRow.querySelector('input[type="hidden"][id$="-passport"]');
-                        const hasAny = (hid && (hid.value || "").trim());
-                        if (!hasAny) {
-                            markFormDeleted(targetRow, "mat");
-                        }
-                        bootstrap.Modal.getInstance(modalEl)?.hide();
-                        return;
-                    }
-                }
-
-                // 2) остальные — добавляем новыми строками
-                for (const item of picked) {
-                    const id = String(item.id);
+                for (const [id, item] of selectedPassportPayload) {
                     if (already.has(id)) continue;
-
-                    const newRow = addRow("materials-table", "material-empty-form", "mat");
-                    if (!newRow) continue;
-
-                    fillMaterialRowWithPassport(newRow, item);
-                    already.add(id);
+                    const row = addRow("materials-table", "material-empty-form", "mat");
+                    if (row) fillMaterialRowWithPassport(row, item);
                 }
-
-                bootstrap.Modal.getInstance(modalEl)?.hide();
-
-                // ✅ чистим выбор на выходе
-                selectedPassportIds.clear();
-                selectedPassportPayload.clear();
+                bootstrap.Modal.getInstance(modalEl).hide();
             });
-
-            document.getElementById("add-material-from-db")?.addEventListener("click", function () {
-                const row = addRow("materials-table", "material-empty-form", "mat");
-                if (!row) return;
-
-                const hidden = row.querySelector('input[type="hidden"][id$="-passport"]');
-                if (hidden) openPassportModal(hidden.id);
-            });
-
         })();
     </script>
 
