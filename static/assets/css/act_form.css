@@ -42,3 +42,89 @@
   top: 4.5rem;
   bottom: auto;
 }
+
+#act-form .card-title { font-size: 1.06rem; font-weight: 700; }
+#projects-grid label {
+  cursor: pointer;
+  height: 100%;
+  overflow-wrap: anywhere;
+}
+#projects-grid label:hover { background: #f4f8ff; }
+#projects-grid label:has(:checked) {
+  background: #e8f1ff;
+  border-color: #3974bd !important;
+}
+#act-form .project-chip {
+  background: #edf5ff;
+  color: #174e91;
+  border: 1px solid #afccef;
+  border-radius: .45rem;
+  padding: .35rem .65rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#act-form .project-chip:hover { background: #dcecff; }
+#act-form .act-sections a { border-radius: .4rem; font-size: .9rem; }
+#act-form .act-sections [aria-current] { background: #e4efff; color: #103f7d; }
+#act-form [data-count] {
+  display: inline-block;
+  text-align: center;
+  min-width: 1.4rem;
+  padding: 0 .25rem;
+  background: #eff3f8;
+  color: #385372;
+  font-size: .8rem;
+  border-radius: 1rem;
+}
+#act-form #act-save { margin-bottom: 3rem; border-top: 3px solid #165ab5; }
+#act-form .table-responsive { container-type: inline-size; }
+#attachments-table td:nth-child(3) input { min-width: 9rem; }
+@container (max-width: 1240px) {
+  #act-form :is(#materials-table, #attachments-table) {
+    display: block;
+    width: 100%;
+    --cols: repeat(4, minmax(0, 1fr));
+  }
+  #act-form :is(#materials-table, #attachments-table) thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #act-form :is(#materials-table, #attachments-table) tbody { display: block; }
+  #act-form :is(#materials-table, #attachments-table) tbody > tr {
+    display: grid;
+    grid-template-columns: var(--cols);
+    gap: .75rem;
+    align-items: end;
+    padding: .85rem;
+    margin-bottom: .75rem;
+    border: 1px solid #d6e2ee;
+    border-radius: .5rem;
+    background: #f7f9fc;
+  }
+  #act-form :is(#materials-table, #attachments-table) td {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    min-width: 0;
+  }
+  #act-form :is(#materials-table, #attachments-table) td[data-field]::before {
+    content: attr(data-field);
+    display: block;
+    font-weight: 600;
+    margin-bottom: .25rem;
+    font-size: .88rem;
+  }
+  #attachments-table td:nth-child(-n+3) { grid-column: span 2; }
+}
+@container (max-width: 740px) {
+  #act-form :is(#materials-table, #attachments-table) { --cols: repeat(2, minmax(0, 1fr)); }
+  #materials-table td:nth-child(-n+2) { grid-column: span 2; }
+  #attachments-table td:nth-child(3) > div { flex-wrap: wrap; }
+}
+@container (max-width: 410px) {
+  #act-form :is(#materials-table, #attachments-table) td { grid-column: 1 / -1; }
+}

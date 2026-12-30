@@ -17,6 +17,7 @@ const {chromium} = require('playwright');
         await page.route('**/*', route => {
             const url = new URL(route.request().url());
             if (url.pathname.endsWith('act_form.css')) return route.fulfill({contentType:'text/css', body:fs.readFileSync('static/assets/css/act_form.css','utf8')});
+            if (url.pathname.endsWith('act-workspace.js')) return route.fulfill({contentType:'text/javascript', body:fs.readFileSync('static/assets/js/act-workspace.js','utf8')});
             if (url.pathname.endsWith('act-recovery.js')) return route.fulfill({contentType:'text/javascript', body:fs.readFileSync('static/assets/js/act-recovery.js','utf8')});
             if (route.request().resourceType() === 'document') {
                 if (showSuccess) {
@@ -54,6 +55,11 @@ const {chromium} = require('playwright');
                 return window.testBlocked;
             });
         }
+        await page.goto('http://localhost/acts/create/');
+        await page.locator('#project-search').fill('КЖ');
+        await page.locator('#project-search').click();
+        await page.reload();
+        assert.equal(await page.evaluate(() => localStorage.getItem('act-create-v1:99')), null);
         await open();
         await fill();
         assert.equal(await page.locator('#id_is_draft').isChecked(),false);
@@ -90,6 +96,10 @@ const {chromium} = require('playwright');
         await page.locator('#act-recovery-restore').click();
         assert.equal(await page.locator('#id_number').inputValue(),'A-1');
         assert.equal(await page.locator('#id_is_draft').isChecked(),true);
+        assert.equal(await page.locator('#act-submit').innerText(),'Сохранить черновик');
+        for (const section of ['materials','documents','approvals']) {
+            assert.equal(await page.locator('[data-count="' + section + '"]').innerText(), '1');
+        }
         assert.equal(await page.locator('#id_mat-1-manual_name').inputValue(),'Бетон');
         assert.equal(await page.locator('#id_mat-1-concrete_volume_m3').inputValue(),'25');
         assert.equal(await page.locator('[name="approval_sheets_12"]').inputValue(),'3');

@@ -3,6 +3,13 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
+{% block page_assets %}
+    {% load static %}
+    {% include "includes/registry_assets.html" %}
+    <link href="{% static 'assets/css/batches.css' %}" rel="stylesheet">
+    <script defer src="{% static 'assets/js/batches.js' %}"></script>
+{% endblock %}
+
 {% block content %}
 
     <div class="pagetitle">
@@ -23,21 +30,14 @@
         </div>
     </div>
 
-    <section class="section">
-        <div class="row g-4">
+    <section class="section id-batch">
+        <div class="row g-3">
 
             <div class="col-12">
                 <div class="card batch-hero-card">
                     <div class="card-body pt-3">
-                        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
-                            <div>
-                                <h5 class="card-title mb-1">Карточка комплекта</h5>
-                                <div class="text-muted small">Основные параметры формирования и состав выдачи.</div>
-                            </div>
-
-                            <span class="badge bg-secondary fs-6">Рабочий комплект</span>
-                        </div>
-
+                        <details>
+                            <summary class="fw-semibold">Комплект №{{ batch.id }} · {{ batch.get_generation_mode_display }}</summary>
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <div class="batch-info-tile">
@@ -115,14 +115,17 @@
                                 </div>
                             </div>
                         </div>
+                        </details>
                     </div>
                 </div>
             </div>
-
+            <div class="col-12">
+                {% include "documents_app/id_handover/partials/export_checks.html" %}
+            </div>
             <div class="col-12 batch-detail-action-row">
                 <div class="card">
                     <div class="card-body pt-3">
-                        <h5 class="card-title">Быстрые действия</h5>
+                        <h5 class="card-title">Формирование и выгрузка</h5>
 
                         <div class="d-grid gap-2">
                             {% if user.is_superuser or perms.documents_app.view_documentbatch %}
@@ -140,16 +143,18 @@
                                       data-batch-title="{{ batch.title|default:'Комплект'|escape }}">
                                     {% csrf_token %}
                                     {% for project in preview_data.projects %}
-                                        <input type="hidden" class="js-generation-project-id" value="{{ project.project_id }}">
+                                        <input type="hidden" class="js-generation-project-id" data-code="{{ project.project_code }}" value="{{ project.project_id }}">
                                     {% endfor %}
-                                    <button type="submit" class="btn btn-success w-100 js-batch-generate-button">
+                                    <button type="submit" class="btn btn-primary w-100 js-batch-generate-button" {% if not preview_data.projects %}disabled{% endif %}>
                                         Сформировать документы
                                     </button>
                                 </form>
+                            {% endif %}
+                            {% if perms.documents_app.view_documentbatch %}
                                 <a href="{% url 'documents:id_handover_batch_download_registries' batch.id %}"
                                    class="btn btn-outline-success w-100">
                                     <i class="bi bi-file-earmark-zip me-1"></i>
-                                    Скачать комплект
+                                    Скачать реестры ZIP
                                 </a>
                             {% endif %}
                         </div>
@@ -167,37 +172,35 @@
                         <h5 class="card-title">Файлы письма</h5>
 
                         <div class="batch-generated-files">
-                            {% for document in generated_documents %}
-                                {% if document.document_type == "letter_docx" or document.document_type == "letter_preview_pdf" or document.document_type == "stamped_letter_pdf" or document.document_type == "stamped_letter_image" %}
-                                    <div class="batch-generated-file">
-                                        <div class="batch-file-kind {% if document.document_type == 'letter_docx' %}is-docx{% else %}is-pdf{% endif %}">
-                                            {% if document.document_type == "letter_docx" %}DOCX{% else %}PDF{% endif %}
-                                        </div>
-                                        <div class="batch-generated-file-main">
-                                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                                {% if document.calculated_is_actual %}
-                                                    <span class="badge bg-success-subtle text-success border border-success-subtle">
-                                                        актуален
-                                                    </span>
-                                                {% else %}
-                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle">
-                                                        устарел
-                                                    </span>
-                                                {% endif %}
-                                            </div>
-
-                                            {% if document.file %}
-                                                <a href="{% url 'documents:generated_document_open' document.uuid %}" target="_blank">
-                                                    {{ document.original_name|default:"Открыть файл" }}
-                                                </a>
+                            {% for document in letter_documents %}
+                                <div class="batch-generated-file">
+                                    <div class="batch-file-kind {% if document.document_type == 'letter_docx' %}is-docx{% else %}is-pdf{% endif %}">
+                                        {% if document.document_type == "letter_docx" %}DOCX{% elif document.document_type == "stamped_letter_image" %}JPG{% else %}PDF{% endif %}
+                                    </div>
+                                    <div class="batch-generated-file-main">
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            {% if document.calculated_is_actual %}
+                                                <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                                    актуален
+                                                </span>
                                             {% else %}
-                                                <span class="text-muted">Файл отсутствует</span>
+                                                <span class="badge bg-warning-subtle text-dark border border-warning-subtle">
+                                                    устарел
+                                                </span>
                                             {% endif %}
                                         </div>
+
+                                        {% if document.file %}
+                                            <a href="{% url 'documents:generated_document_open' document.uuid %}" target="_blank">
+                                                {{ document.original_name|default:"Открыть файл" }}
+                                            </a>
+                                        {% else %}
+                                            <span class="text-muted">Файл отсутствует</span>
+                                        {% endif %}
                                     </div>
-                                {% endif %}
+                                </div>
                             {% empty %}
-                                <div class="text-muted">Файлы ещё не созданы.</div>
+                                <div class="text-muted">Файлы письма ещё не созданы.</div>
                             {% endfor %}
                         </div>
                     </div>
@@ -376,28 +379,30 @@
                                 </div>
                             </div>
 
+                            {% include "documents_app/id_handover/partials/project_filter.html" %}
                             <div class="batch-projects-stack">
                                 {% for project in preview_data.projects %}
-                                    <details class="batch-project-card">
+                                    <details class="batch-project-card" data-code="{{ project.project_code }}" data-reviewed="{{ project.check.reviewed|yesno:'yes,no' }}">
                                         <summary class="batch-project-summary">
                                             <div class="batch-project-summary-main">
                                                 <div class="batch-project-code">{{ project.project_code }}</div>
+                                                <span class="registry-status{% if project.check.reviewed %} is-ok{% endif %}">{{ project.check.reviewed|yesno:"Проверен,Нужна проверка" }}</span>
                                             </div>
 
                                             <div class="batch-project-summary-side">
                                                 <div class="batch-project-links">
-                                                    {% for document in generated_documents %}
-                                                        {% if document.project_id == project.project_id and document.document_type == "registry_preview_pdf" and document.file %}
+                                                    {% for document in project.registries %}
+                                                        {% if document.document_type == "registry_preview_pdf" and document.file %}
                                                             <a href="{% url 'documents:generated_document_open' document.uuid %}"
                                                                target="_blank"
-                                                               class="btn btn-sm btn-outline-danger batch-file-link">
+                                                               class="btn btn-sm btn-outline-primary batch-file-link">
                                                                 pdf
                                                             </a>
                                                         {% endif %}
                                                     {% endfor %}
 
-                                                    {% for document in generated_documents %}
-                                                        {% if document.project_id == project.project_id and document.document_type == "registry_xlsx" and document.file %}
+                                                    {% for document in project.registries %}
+                                                        {% if document.document_type == "registry_xlsx" and document.file %}
                                                             <a href="{% url 'documents:generated_document_open' document.uuid %}"
                                                                target="_blank"
                                                                class="btn btn-sm btn-outline-success batch-file-link">
@@ -436,32 +441,30 @@
                                                         <div class="batch-section-title">Реестры проекта</div>
 
                                                         <div class="list-group list-group-flush">
-                                                            {% for document in generated_documents %}
-                                                                {% if document.project_id == project.project_id %}
-                                                                    {% if document.document_type == "registry_xlsx" or document.document_type == "registry_preview_pdf" or document.document_type == "stamped_registry_pdf" or document.document_type == "stamped_registry_image" %}
-                                                                        <div class="list-group-item px-0 batch-inline-doc">
-                                                                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                                                                <div class="fw-semibold small">
-                                                                                    {% if document.document_type == "registry_xlsx" %}Реестр XLSX{% else %}Реестр PDF{% endif %}
-                                                                                </div>
-
-                                                                                {% if document.calculated_is_actual %}
-                                                                                    <span class="badge bg-success-subtle text-success border border-success-subtle">актуален</span>
-                                                                                {% else %}
-                                                                                    <span class="badge bg-warning-subtle text-warning border border-warning-subtle">устарел</span>
-                                                                                {% endif %}
-                                                                            </div>
-
-                                                                            {% if document.file %}
-                                                                                <a href="{% url 'documents:generated_document_open' document.uuid %}" target="_blank">
-                                                                                    {{ document.original_name|default:"Открыть файл" }}
-                                                                                </a>
-                                                                            {% else %}
-                                                                                <span class="text-muted">Файл отсутствует</span>
-                                                                            {% endif %}
+                                                            {% for document in project.registries %}
+                                                                <div class="list-group-item px-0 batch-inline-doc">
+                                                                    <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
+                                                                        <div class="fw-semibold small">
+                                                                            {% if document.document_type == "registry_xlsx" %}Реестр XLSX{% else %}Реестр PDF{% endif %}
                                                                         </div>
+
+                                                                        {% if document.calculated_is_actual %}
+                                                                            <span class="badge bg-success-subtle text-success border border-success-subtle">актуален</span>
+                                                                        {% else %}
+                                                                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle">устарел</span>
+                                                                        {% endif %}
+                                                                    </div>
+
+                                                                    {% if document.file %}
+                                                                        <a href="{% url 'documents:generated_document_open' document.uuid %}" target="_blank">
+                                                                            {{ document.original_name|default:"Открыть файл" }}
+                                                                        </a>
+                                                                    {% else %}
+                                                                        <span class="text-muted">Файл отсутствует</span>
                                                                     {% endif %}
-                                                                {% endif %}
+                                                                </div>
+                                                            {% empty %}
+                                                                <div class="text-muted">Реестры ещё не созданы.</div>
                                                             {% endfor %}
                                                         </div>
                                                     </div>
@@ -938,14 +941,14 @@
             <div class="progress mb-3" style="height: 10px;">
                 <div id="batch-generation-progress-bar"
                      class="progress-bar progress-bar-striped progress-bar-animated bg-success"
-                     role="progressbar"
-                     style="width: 8%;"
+                     role="progressbar" aria-label="Формирование документов"
+                     style="width: 0%;"
                      aria-valuemin="0"
                      aria-valuemax="100"
-                     aria-valuenow="8"></div>
+                     aria-valuenow="0"></div>
             </div>
 
-            <div id="batch-generation-stage" class="small text-muted">
+            <div id="batch-generation-stage" role="status" class="small text-muted">
                 Запускаем генерацию документов...
             </div>
         </div>
@@ -1102,21 +1105,10 @@
             const subtitleNode = document.getElementById("batch-generation-subtitle");
             const stageNode = document.getElementById("batch-generation-stage");
             const progressBar = document.getElementById("batch-generation-progress-bar");
-            const stages = [
-                "Проверяем состав комплекта...",
-                "Формируем проектные реестры...",
-                "Собираем письмо и PDF-файлы...",
-                "Подготавливаем итоговую выдачу..."
-            ];
-
             let activeRequest = false;
-            let progressValue = 8;
-            let progressTimer = null;
-            let stageTimer = null;
-            let stageIndex = 0;
 
             function setProgress(value) {
-                progressValue = Math.max(0, Math.min(100, value));
+                const progressValue = Math.max(0, Math.min(100, value));
                 progressBar.style.width = `${progressValue}%`;
                 progressBar.setAttribute("aria-valuenow", String(progressValue));
             }
@@ -1129,37 +1121,15 @@
 
             function startOverlay(batchTitle) {
                 subtitleNode.textContent = batchTitle ? `Комплект: ${batchTitle}` : "Подготавливаем файлы комплекта.";
-                stageNode.textContent = stages[0];
-                stageIndex = 0;
-                setProgress(8);
+                stageNode.textContent = "Проверяем состав комплекта…";
+                document.getElementById("generation-feedback").hidden = true;
+                setProgress(0);
                 overlay.classList.add("is-visible");
                 overlay.setAttribute("aria-hidden", "false");
 
-                progressTimer = window.setInterval(function () {
-                    if (progressValue < 92) {
-                        setProgress(progressValue + (progressValue < 60 ? 6 : 2));
-                    }
-                }, 700);
-
-                stageTimer = window.setInterval(function () {
-                    stageIndex = (stageIndex + 1) % stages.length;
-                    stageNode.textContent = stages[stageIndex];
-                }, 2200);
-            }
-
-            function stopTimers() {
-                if (progressTimer) {
-                    window.clearInterval(progressTimer);
-                    progressTimer = null;
-                }
-                if (stageTimer) {
-                    window.clearInterval(stageTimer);
-                    stageTimer = null;
-                }
             }
 
             function finishOverlay(message) {
-                stopTimers();
                 setProgress(100);
                 stageNode.textContent = message || "Генерация завершена.";
             }
@@ -1209,20 +1179,19 @@
                     startOverlay(form.dataset.batchTitle || "");
 
                     try {
-                        stopTimers();
-                        const projectIds = Array.from(
+                        const projectsToGenerate = Array.from(
                             form.querySelectorAll(".js-generation-project-id")
                         ).map(function (input) {
-                            return input.value;
-                        }).filter(Boolean);
+                            return {id: input.value, code: input.dataset.code};
+                        }).filter(item => item.id);
                         const generationMode = form.dataset.generationMode || "";
                         const needsLetter = ["letter_only", "full_set"].includes(generationMode);
-                        const totalSteps = projectIds.length + (needsLetter ? 1 : 0) + 1;
+                        const totalSteps = projectsToGenerate.length + (needsLetter ? 1 : 0) + 1;
                         let completedSteps = 0;
 
-                        for (let index = 0; index < projectIds.length; index += 1) {
-                            stageNode.textContent = `Формируем реестр ${index + 1} из ${projectIds.length}...`;
-                            await postGenerationStep(form, "registry", projectIds[index]);
+                        for (let index = 0; index < projectsToGenerate.length; index += 1) {
+                            stageNode.textContent = `Формируем реестр ${index + 1} из ${projectsToGenerate.length} · ${projectsToGenerate[index].code}…`;
+                            await postGenerationStep(form, "registry", projectsToGenerate[index].id);
                             completedSteps += 1;
                             setProgress(Math.round((completedSteps / totalSteps) * 100));
                         }
@@ -1241,12 +1210,14 @@
                             window.location.href = payload.redirect_url || window.location.href;
                         }, 300);
                     } catch (error) {
-                        stopTimers();
                         overlay.classList.remove("is-visible");
                         overlay.setAttribute("aria-hidden", "true");
                         setButtonsDisabled(false);
                         activeRequest = false;
-                        window.alert(error.message || "Не удалось получить ответ от сервера во время генерации документов.");
+                        const feedback = document.getElementById("generation-feedback");
+                        feedback.textContent = stageNode.textContent + " " + (error.message || "Не удалось получить ответ сервера.");
+                        feedback.hidden = false;
+                        feedback.focus();
                     }
                 });
             });

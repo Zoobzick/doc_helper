@@ -69,22 +69,23 @@
                     <th style="width: 260px;">Действие</th>
                 </tr>
                 </thead>
-                <tbody>
-                {% for row in project_review_rows %}
+                {% for group in project_review_act_groups %}
+                <tbody aria-label="АОСР №{{ group.act_row.act_number }}">
+                {% for row in group.rows %}
                     <tr id="review-row-{{ row.source_batch_act_id }}-{{ row.position }}"
                         class="{{ row.review_row_class }}">
                         <td class="text-center fw-semibold">{{ row.position }}</td>
                         <td>
-                            <span class="project-review-kind-badge {{ row.review_row_class }}-badge">
-                                {{ row.review_row_label }}
+                            <span class="project-review-kind-badge">
+                                {{ row.review_row_label }}{% if row.is_act %} №{{ row.act_number }}{% endif %}
                             </span>
+                            {% if row.is_act %}
+                                <span class="review-range">Стр. {{ group.page_display }} · Приложений — {{ group.documents_count|add:"-1" }}</span>
+                            {% endif %}
                             <div class="project-review-doc {% if row.is_act %}fw-semibold{% endif %}">
                                 {{ row.document_name|linebreaksbr }}
                             </div>
                             {% if row.is_act %}
-                                <div class="project-review-source">
-                                    Акт №{{ row.act_number }}{% if row.act_date %} от {{ row.act_date }}{% endif %}
-                                </div>
                                 {% if row.review_notes %}
                                     <div class="project-review-notes">
                                         {% for note in row.review_notes %}
@@ -139,8 +140,11 @@
                                         </thead>
                                         <tbody>
                                         {% for child in row.registry_children %}
-                                            <tr>
-                                                <td>{{ child.label }}</td>
+                                            <tr class="{{ child.review_row_class }}">
+                                                <td>
+                                                    <span class="project-review-kind-badge">{{ child.review_row_label }}</span>
+                                                    {{ child.label }}
+                                                </td>
                                                 <td class="text-center">{{ child.sheets }}</td>
                                                 <td class="text-center fw-semibold">{{ child.page_display }}</td>
                                             </tr>
@@ -213,6 +217,7 @@
                     </tr>
                 {% endfor %}
                 </tbody>
+                {% endfor %}
             </table>
         </div>
     </div>
