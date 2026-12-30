@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="pagetitle"><h1>Заявка № {{ object.pk }} · {{ object.dispatch.vehicle }}</h1><a href="{% url 'transport:list' %}">Автотранспорт</a></div>
+<div class="d-flex flex-wrap gap-2 mb-3">
+<a class="btn btn-primary" href="{% url 'transport:word' object.pk %}">Скачать DOCX</a>
+{% if pdf %}<a class="btn btn-outline-primary" href="{% url 'transport:download' object.pk pdf.revision %}">Скачать PDF</a>
+{% elif perms.transport_app.change_transportrequest %}<form method="post" action="{% url 'transport:generate' object.pk %}">{% csrf_token %}<input type="hidden" name="version" value="{{ object.revision }}"><button name="action" value="download" class="btn btn-outline-primary">Сформировать PDF</button></form>{% endif %}
+{% if perms.transport_app.change_transportrequest %}<a class="btn btn-outline-secondary" href="{% url 'transport:edit' object.pk %}">Изменить</a>{% endif %}
+{% if perms.transport_app.add_transportrequest %}<a class="btn btn-outline-secondary" href="{% url 'transport:copy' object.pk %}">Создать на основании</a>{% endif %}
+</div>
+{% if batch|length > 1 %}
+<section class="card"><div class="card-body pt-3">
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2"><h2 class="h5">Заявки из одного набора · {{ batch|length }}</h2>
+<a class="btn btn-outline-primary" href="{% url 'transport:archive' object.pk %}">Все DOCX в ZIP</a></div>
+{% for row in batch %}<div class="mt-2">{% if row.pk == object.pk %}<strong>№ {{ row.pk }} · {{ row.dispatch.vehicle }}</strong>{% else %}<a href="{% url 'transport:detail' row.pk %}">№ {{ row.pk }} · {{ row.dispatch.vehicle }}</a>{% endif %} · {{ row.dispatch.quantity }} шт. · {{ row.period }}</div>{% endfor %}
+</div></section>{% endif %}
+<section class="card"><dl class="card-body row pt-3 mb-0 mx-0">{% for label,value in details %}<dt class="col-md-5 mb-2">{{ label }}</dt><dd class="col-md-7 text-break">{{ value|linebreaksbr }}</dd>{% endfor %}</dl></section>
+<h2 class="h5">История изменений</h2>{% for event in events %}<p>{{ event.text }} · {{ event.created_at|date:"d.m.Y H:i" }} · {{ event.user }}</p>{% endfor %}
+{% endblock %}

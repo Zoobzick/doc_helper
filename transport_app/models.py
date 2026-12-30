@@ -9,6 +9,7 @@ from .formatting import format_place, format_site
 class TransportUserSettings(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     values = models.JSONField(default=dict)
+    dispatch_defaults = models.JSONField(default=dict, blank=True)
     skip_general = models.BooleanField("Пропускать общие данные", default=False)
 
 
@@ -21,6 +22,8 @@ class TransportRequest(models.Model):
     author = models.CharField("Составил — должность, ФИО", max_length=200)
     reviewer = models.CharField("Согласующий — должность, ФИО", max_length=200)
     approver = models.CharField("Утверждающий — должность, ФИО", max_length=200)
+    batch = models.UUIDField(null=True, editable=False, db_index=True)
+    dispatch = models.JSONField(default=dict, blank=True)
     revision = models.PositiveIntegerField(default=1)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -109,3 +112,17 @@ class TransportEvent(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+
+
+class Slinger(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField("ФИО стропальщика", max_length=150)
+    certificate = models.CharField("Удостоверение №", max_length=80, blank=True)
+    checked = models.DateField("Проверка знаний", blank=True, null=True)
+
+    class Meta:
+        ordering = ["name"]
+        constraints = [models.UniqueConstraint(fields=["owner", "name"], name="transport_personal_slinger")]
+
+    def __str__(self):
+        return self.name

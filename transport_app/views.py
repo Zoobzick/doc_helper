@@ -42,6 +42,9 @@ def request_list(request):
 
 @login_required
 def edit(request, pk=None):
+    if pk and TransportRequest.objects.filter(pk=pk, batch__isnull=False).exists():
+        from .dispatch import prepare
+        return prepare(request, pk)
     saved = None
     required = "change" if pk else "add"
     if not request.user.has_perm(f"transport_app.{required}_transportrequest"):
@@ -88,6 +91,27 @@ def edit(request, pk=None):
 @permission_required("transport_app.view_transportrequest", raise_exception=True)
 def detail(request, pk):
     obj = get_object_or_404(TransportRequest.objects.prefetch_related("items"), pk=pk)
+    if obj.batch:
+        from .dispatch import GENERAL, POWER, CRANE
+        from .dispatch_forms import DispatchForm, MachineForm
+        fields = {**DispatchForm.base_fields, **MachineForm.base_fields}
+        keys = list(MachineForm.base_fields) + GENERAL + POWER + CRANE
+        details = []
+        for key in keys:
+            value = obj.dispatch.get(key)
+            if not value:
+                continue
+            field = fields[key]
+            if hasattr(field, "choices"):
+                value = dict(field.choices).get(value, value)
+            elif getattr(field.widget, "input_type", "") == "date":
+                value = ".".join(value.split("-")[::-1])
+            details.append((field.label, value))
+        return render(request, "transport_app/dispatch_detail.html", {
+            "object": obj, "details": details, "events": obj.events.select_related("user"),
+            "pdf": obj.pdfs.filter(revision=obj.revision).defer("content").first(),
+            "batch": TransportRequest.objects.filter(batch=obj.batch).order_by("pk"),
+        })
     return render(request, "transport_app/detail.html", {"object": obj, "pdf": obj.pdfs.filter(revision=obj.revision).defer("content").first(), "events": obj.events.exclude(text__startswith="Статус:").select_related("user")})
 
 

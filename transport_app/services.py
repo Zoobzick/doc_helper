@@ -63,6 +63,9 @@ def _signer(value):
 
 def build_docx(request, destination):
     """Fill the retained package; never reconstruct tables or their formatting."""
+    if request.batch:
+        from .dispatch_documents import build_dispatch
+        return build_dispatch(request, destination)
     template = Path(settings.BASE_DIR) / "document_templates" / "docx" / TEMPLATE_NAME
     author_position, author_name = _signer(request.author)
     reviewer_position, reviewer_name = _signer(request.reviewer)

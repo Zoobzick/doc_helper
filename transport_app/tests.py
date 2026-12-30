@@ -34,7 +34,7 @@ class TransportTests(TestCase):
         return data
 
     def create_request(self):
-        response = self.client.post(reverse("transport:create"), self.payload())
+        response = self.client.post(reverse("transport:legacy_create"), self.payload())
         self.assertEqual(response.status_code, 302)
         return TransportRequest.objects.get()
 
@@ -46,19 +46,19 @@ class TransportTests(TestCase):
         self.assertEqual(period.shift, "24")
         self.assertEqual(period.schedule, "С 06.10.2026 по 12.10.2026\nКруглосуточно\nЧерез день")
         self.assertNotIn("date", TransportUserSettings.objects.get(user=self.user).values)
-        response = self.client.get(reverse("transport:create"))
+        response = self.client.get(reverse("transport:legacy_create"))
         self.assertEqual(response.context["form"]["place"].value(), "Пл. 6")
         self.assertEqual(response.context["form"]["date"].value(), timezone.localdate())
         self.assertContains(self.client.get(reverse("transport:detail", args=[obj.pk])), "Круглосуточно")
         self.assertContains(self.client.get(reverse("transport:list")), "Кран")
         other = get_user_model().objects.create_superuser(username="other", email="other@example.test", password="test")
         self.client.force_login(other)
-        self.assertFalse(self.client.get(reverse("transport:create")).context["form"]["place"].value())
+        self.assertFalse(self.client.get(reverse("transport:legacy_create")).context["form"]["place"].value())
 
     def test_invalid_dates_quantity_and_empty_items(self):
         for changes in [{"items-1-end": "2026-10-01"}, {"items-0-quantity": "0"}, {"items-TOTAL_FORMS": "0"}, {"items-1-shift": "99"}]:
             data = self.payload(); data.update(changes)
-            self.assertEqual(self.client.post(reverse("transport:create"), data).status_code, 200)
+            self.assertEqual(self.client.post(reverse("transport:legacy_create"), data).status_code, 200)
             self.assertEqual(TransportRequest.objects.count(), 0)
 
     def test_edit_opens_transport_step_with_existing_data(self):
@@ -67,15 +67,15 @@ class TransportTests(TestCase):
         self.assertEqual(response.context['start_step'], 2)
         self.assertEqual(response.context['form']['place'].value(), obj.place)
         self.assertContains(response, 'data-start-step="2"')
-        self.assertEqual(self.client.get(reverse('transport:create')).context['start_step'], 1)
+        self.assertEqual(self.client.get(reverse('transport:legacy_create')).context['start_step'], 1)
 
     def test_profile_preference_skips_only_complete_defaults(self):
         url = reverse('authapp:profile')
         self.client.post(url, {'section': 'transport_app', 'transport_app-skip_general': 'on'})
-        self.assertEqual(self.client.get(reverse('transport:create')).context['start_step'], 1)
+        self.assertEqual(self.client.get(reverse('transport:legacy_create')).context['start_step'], 1)
         obj = self.create_request()
         self.assertTrue(obj.pdfs.exists())
-        self.assertEqual(self.client.get(reverse('transport:create')).context['start_step'], 2)
+        self.assertEqual(self.client.get(reverse('transport:legacy_create')).context['start_step'], 2)
         preview = self.client.get(reverse('transport:download', args=[obj.pk, 1]), {'preview': '1'})
         self.assertTrue(preview['Content-Disposition'].startswith('inline;'))
         defaults = TransportUserSettings.objects.get(user=self.user)
@@ -84,7 +84,7 @@ class TransportTests(TestCase):
         defaults.refresh_from_db()
         self.assertFalse(defaults.skip_general)
         self.assertEqual(defaults.values['place'], 'Пл. 6')
-        self.assertEqual(self.client.get(reverse('transport:create')).context['start_step'], 1)
+        self.assertEqual(self.client.get(reverse('transport:legacy_create')).context['start_step'], 1)
         self.assertEqual(self.client.post(url, {'section': 'unknown'}).status_code, 400)
 
     def test_profile_defaults_can_be_saved_without_creating_request(self):
@@ -96,7 +96,7 @@ class TransportTests(TestCase):
             reverse('authapp:profile') + '#application-settings',
         )
         self.assertFalse(TransportRequest.objects.exists())
-        response = self.client.get(reverse('transport:create'))
+        response = self.client.get(reverse('transport:legacy_create'))
         self.assertEqual(response.context['start_step'], 2)
         self.assertEqual(response.context['form']['organization'].value(), 'Организация')
         data['transport_app-place'] = ', ,'
@@ -159,7 +159,7 @@ class TransportTests(TestCase):
         other_data = self.payload()
         other_data['items-0-vehicle'] = 'Автокран 25 т'
         other_data['items-1-vehicle'] = 'Погрузчик'
-        self.client.post(reverse('transport:create'), other_data)
+        self.client.post(reverse('transport:legacy_create'), other_data)
         for query in ('автокран 50т.', 'АВТОКРАН 50 Т', '50т'):
             response = self.client.get(reverse('transport:list'), {'q': query})
             self.assertEqual([entry.pk for entry in response.context['page']], [obj.pk])
@@ -238,7 +238,7 @@ class TransportTests(TestCase):
                 self.assertEqual(Document(path).tables[0].cell(7, 0).text, expected)
         data = self.payload()
         data['place'] = ', ,'
-        response = self.client.post(reverse('transport:create'), data)
+        response = self.client.post(reverse('transport:legacy_create'), data)
         self.assertIn('place', response.context['form'].errors)
 
     def test_site_token_adds_label_without_duplication(self):

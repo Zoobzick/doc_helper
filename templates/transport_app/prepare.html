@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Заявка на технику{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'assets/css/dispatch.css' %}">{% endblock %}
+{% block content %}
+<div class="pagetitle">
+<h1>{% if editing %}Заявка № {{ editing.pk }}{% elif copy %}Новая заявка по образцу{% else %}Заявка на технику{% endif %}</h1>
+<a href="{% url 'transport:list' %}">Автотранспорт</a>
+</div>
+<form id="dispatch" method="post">
+{% csrf_token %}{{ form.version }}{{ machines.management_form }}
+{% if form.errors or machines.total_error_count %}
+<div role="alert" class="alert alert-danger">Проверьте заполнение заявки. {{ form.non_field_errors }}{{ form.version.errors }}{{ machines.non_form_errors }}</div>
+{% endif %}
+<section class="card">
+<h2>Общие сведения</h2>
+<p class="text-muted">Для всех заявок в этом наборе. Звёздочкой отмечены обязательные поля.</p>
+<div class="dispatch-grid">{% for field in general %}{% include 'transport_app/dispatch_field.html' %}{% endfor %}</div>
+</section>
+<div class="d-flex justify-content-between align-items-center gap-2 flex-wrap mb-3">
+<h2 class="m-0">Техника и сроки</h2><span id="dispatch-count" role="status"></span>
+</div>
+{% if not editing %}<p>Для нескольких одинаковых машин укажите количество. Для другого вида техники добавьте позицию.</p>{% endif %}
+<div id="machines">
+{% for machine in machines %}
+<section class="card machine">
+<div class="d-flex gap-2 align-items-center flex-wrap mb-3">
+<h3 class="me-auto mb-0">Позиция {{ forloop.counter }}</h3>
+{% if not editing %}
+<button type="button" class="btn btn-sm btn-outline-primary duplicate">Дублировать</button>
+<button type="button" class="btn btn-sm btn-outline-danger remove">Убрать</button>
+{% endif %}
+</div>
+{{ machine.non_field_errors }}
+<div class="dispatch-grid">{% for field in machine %}{% include 'transport_app/dispatch_field.html' %}{% endfor %}</div>
+</section>
+{% endfor %}
+</div>
+{% if not editing %}<button type="button" id="add-machine" class="btn btn-outline-primary mb-3">+ Добавить технику</button>{% endif %}
+<section class="card" id="crane">
+<h2>Кран и стропальщики</h2>
+<p class="text-muted">Для всех кранов в этом наборе. Если в списке один стропальщик, его данные подставятся автоматически.
+{% if perms.transport_app.add_transportrequest %}<a href="{% url 'transport:slingers' %}" target="_blank" rel="noopener">Мой список ↗</a>{% endif %}</p>
+<div class="dispatch-grid">{% for field in crane %}{% include 'transport_app/dispatch_field.html' %}{% endfor %}</div>
+</section>
+<details class="card" {% if form.errors or form.power.value or form.order.value or form.permit.value %}open{% endif %}>
+<summary>Работа вблизи ЛЭП и разрешения</summary>
+<div class="dispatch-grid mt-3">{% for field in power %}{% include 'transport_app/dispatch_field.html' %}{% endfor %}</div>
+</details>
+<div class="card dispatch-footer">
+<a class="btn btn-outline-secondary" href="{% url 'transport:list' %}">Отмена</a>
+<button class="btn btn-primary">{% if editing %}Сохранить изменения{% else %}Создать заявки{% endif %}</button>
+</div>
+</form>
+<datalist id="machine-options">{% for row in presets %}<option value="{{ row.0 }}">{% endfor %}<option value="Автокран"></datalist>
+<datalist id="transport-people">{% for person in people %}<option value="{{ person.short_name }}">{{ person.full_name }}</option>{% endfor %}</datalist>
+<datalist id="slinger-options">{% for row in slingers %}<option value="{{ row.name }}">{% endfor %}</datalist>
+<datalist id="shift-options"><option value="С 8 до 17"><option value="С 8 до 20"><option value="С 20 до 8"><option value="Круглосуточно"></datalist>
+{{ presets|json_script:"dispatch-presets" }}
+{{ slingers|json_script:"dispatch-slingers" }}
+{% endblock %}
+{% block extra_js %}<script src="{% static 'assets/js/dispatch.js' %}"></script>{% endblock %}
