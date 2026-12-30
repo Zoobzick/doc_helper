@@ -740,7 +740,7 @@ class ProjectsSearchView(LoginRequiredMixin, PermissionRequiredMixin, View):
                      .annotate(last_used=Max(f"acts__{dt_field}"))
                      .order_by("-last_used", "-id")
                      .distinct()
-                 )[:5]
+                 )[:6]
 
             return JsonResponse({"results": [{"id": p.id, "label": project_label(p)} for p in qs]})
 

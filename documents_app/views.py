@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required, permission_required
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.db import transaction
-from django.db.models import Prefetch, Q
+from django.db.models import Count, Prefetch, Q
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
@@ -169,8 +169,13 @@ def _build_project_review_context(*, batch: DocumentBatch, project_id: int, requ
     for row in project_preview.get("registry_rows", []):
         row_payload = dict(row)
         act_payload = acts_map.get(row_payload.get("source_batch_act_id"))
-        row_payload["review_row_class"] = _get_project_review_row_class(row_payload)
-        row_payload["review_row_label"] = _get_project_review_row_label(row_payload)
+        line = appendix_lines_by_id.get(row_payload.get("source_appendix_line_id"))
+        attachment = line.source_attachment if line else None
+        row_payload.update(_review_style(
+            row_payload.get("document_name", ""),
+            is_act=row_payload.get("is_act", False),
+            attachment_type=attachment.type if attachment else None,
+        ))
         row_payload["page_start"] = current_page
         row_payload["page_end"] = current_page + max(int(row_payload.get("sheets_count") or 0), 1) - 1
         row_payload["page_display"] = _format_page_range(row_payload["page_start"], row_payload["page_end"])
@@ -547,7 +552,7 @@ def _build_registry_children_for_review_row(
 
             sheets = max(int(attachment.sheets_count or 0), 1)
             children.append(
-                _build_registry_child_payload(label=" ".join(parts), sheets=sheets, page_start=child_page)
+                _build_registry_child_payload(label=" ".join(parts), sheets=sheets, page_start=child_page, attachment_type=attachment.type)
             )
             child_page += sheets
 
@@ -560,15 +565,21 @@ def _build_registry_children_for_review_row(
                 label = (getattr(approval, "description", "") or "").strip()
 
             sheets = max(int(item.sheets_count or 0), 1)
-            children.append(_build_registry_child_payload(label=label or "Согласование", sheets=sheets, page_start=child_page))
+            children.append(_build_registry_child_payload(
+                label=label or "Согласование", sheets=sheets, page_start=child_page,
+                is_approval=True,
+            ))
             child_page += sheets
 
     return children
 
 
-def _build_registry_child_payload(*, label: str, sheets: int, page_start: int) -> dict:
+def _build_registry_child_payload(
+    *, label: str, sheets: int, page_start: int, attachment_type: str | None = None, is_approval: bool = False,
+) -> dict:
     page_end = page_start + sheets - 1
     return {
+        **_review_style(label, attachment_type=attachment_type, is_approval=is_approval),
         "label": label or "—",
         "sheets": sheets,
         "page_start": page_start,
@@ -606,36 +617,57 @@ def _build_project_review_act_groups(*, review_rows: list[dict]) -> list[dict]:
     return groups
 
 
-def _get_project_review_row_class(row_payload: dict) -> str:
-    document_name = str(row_payload.get("document_name") or "").strip().lower()
-
-    if row_payload.get("is_act"):
-        return "project-review-row-act"
-
-    if "исполнительная схема" in document_name:
-        return "project-review-row-scheme"
-
-    if "согласован" in document_name or "согласование" in document_name:
-        return "project-review-row-approval"
-
-    if "акт освидетельствования скрытых работ" in document_name:
-        return "project-review-row-act"
-
-    if document_name.startswith("акт ") or document_name.startswith("акт№"):
-        return "project-review-row-act"
-
-    return "project-review-row-appendix"
+_REVIEW_TYPES = {
+    AttachmentType.EXEC_SCHEME: ("scheme", "Схема"),
+    AttachmentType.TEST_PROTOCOL: ("protocol", "Протокол"),
+    AttachmentType.MATERIALS_REGISTRY: ("registry", "Реестр материалов"),
+    AttachmentType.DOCS_REGISTRY: ("registry", "Реестр документов"),
+    AttachmentType.APPROVALS_REGISTRY: ("approval", "Реестр согласований"),
+}
 
 
-def _get_project_review_row_label(row_payload: dict) -> str:
-    row_class = row_payload.get("review_row_class")
-    if row_class == "project-review-row-act":
-        return "Акт"
-    if row_class == "project-review-row-scheme":
-        return "Схема"
-    if row_class == "project-review-row-approval":
-        return "Согласование"
-    return "Приложение"
+def _review_style(
+    label: str, *, is_act: bool = False, attachment_type: str | None = None, is_approval: bool = False,
+) -> dict:
+    name = " ".join((label or "").casefold().split())
+    # Only the builder's structural row can start an АОСР group.
+    if is_act:
+        kind, caption = "act", "АОСР"
+    elif is_approval:
+        kind, caption = "approval", "Согласование"
+    elif attachment_type == AttachmentType.CONCRETE_SAMPLES_ACT or (
+        attachment_type in (None, "", AttachmentType.OTHER_QUALITY_DOC)
+        and name.startswith(("акт отбора", "акт контрольных образцов", "акт об изготовлении контрольных образцов"))
+    ):
+        kind = "sample"
+        if name.startswith("акт об изготовлении"):
+            caption = "Акт изготовления образцов"
+        elif name.startswith("акт отбора"):
+            caption = "Акт отбора"
+        else:
+            caption = "Акт контрольных образцов"
+    elif attachment_type in _REVIEW_TYPES:
+        kind, caption = _REVIEW_TYPES[attachment_type]
+    else:
+        if re.match(r"реестр (?:согласований|№?\s*п[-–]8\b)", name):
+            kind, caption = "approval", "Реестр согласований"
+        elif name.startswith("реестр"):
+            kind, caption = "registry", "Реестр"
+        elif name.startswith("сертификат"):
+            kind, caption = "certificate", "Сертификат"
+        elif re.match(r"акт\b", name):
+            kind, caption = "appendix", "Акт-приложение"
+        elif name.startswith(("исполнительная схема", "схема")):
+            kind, caption = "scheme", "Схема"
+        elif name.startswith("протокол"):
+            kind, caption = "protocol", "Протокол"
+        elif name.startswith(("паспорт", "технический паспорт")):
+            kind, caption = "passport", "Паспорт"
+        elif name.startswith("согласован"):
+            kind, caption = "approval", "Согласование"
+        else:
+            kind, caption = "appendix", "Приложение"
+    return {"review_row_class": f"project-review-row-{kind}", "review_row_label": caption}
 
 
 class BoxLabelPageView(LoginRequiredMixin, PermissionRequiredMixin, View):
@@ -1153,6 +1185,14 @@ class DocumentBatchListView(LoginRequiredMixin, PermissionRequiredMixin, Templat
         batches_qs = (
             DocumentBatch.objects
             .select_related("created_by")
+            .annotate(
+                acts_count=Count("batch_acts", distinct=True),
+                open_notes_count=Count(
+                    "batch_acts__review_notes",
+                    filter=Q(batch_acts__review_notes__is_resolved=False),
+                    distinct=True,
+                ),
+            )
             .prefetch_related(
                 Prefetch("batch_projects", queryset=batch_projects_qs),
                 "generated_documents",
@@ -1181,6 +1221,8 @@ class DocumentBatchListView(LoginRequiredMixin, PermissionRequiredMixin, Templat
         for batch in batches:
             self._decorate_batch_for_list(batch=batch)
 
+        # Counts describe the search results before the active tab is applied.
+        tab_counts = self._build_list_summary(batches=batches)
         status_filter = (self.request.GET.get("status") or "all").strip()
         if status_filter != "all":
             batches = [
@@ -1202,6 +1244,8 @@ class DocumentBatchListView(LoginRequiredMixin, PermissionRequiredMixin, Templat
             {"key": "ready_to_generate", "label": "К генерации"},
             {"key": "generated", "label": "С файлами"},
         ]
+        for tab in context["status_filters"]:
+            tab["count"] = tab_counts["total" if tab["key"] == "all" else tab["key"]]
         return context
 
     def _decorate_batch_for_list(self, *, batch: DocumentBatch) -> None:
@@ -1294,7 +1338,7 @@ class DocumentBatchListView(LoginRequiredMixin, PermissionRequiredMixin, Templat
         if batch.generated_documents_count:
             if batch.stale_generated_documents_count:
                 return "generated", "Файлы требуют обновления", "warning", "bi-exclamation-triangle"
-            return "generated", "Сформирован", "success", "bi-check2-circle"
+            return "generated", "Есть файлы", "success", "bi-check2-circle"
 
         return "ready_to_generate", "Готов к генерации", "primary", "bi-gear"
 
@@ -2612,6 +2656,59 @@ class DocumentBatchRemoveProjectView(DocumentBatchStep2BaseActionView):
         return self.redirect_to_master(batch=batch, step=2)
 
 
+def _batch_export_checks(batch, documents, preview):
+    """Fast saved-state hints only. Download rechecks signatures on the server."""
+    files = {(doc.project_id, doc.document_type): doc for doc in documents}
+    notes = dict(
+        DocumentBatchActReviewNote.objects.filter(batch_act__batch=batch, is_resolved=False)
+        .values("batch_act__project_id").annotate(total=Count("pk"))
+        .values_list("batch_act__project_id", "total")
+    )
+    by_id = {row["project_id"]: row for row in (preview or {}).get("projects", [])}
+    checks = []
+    for item in batch.batch_projects.select_related("project").order_by("order", "pk"):
+        errors, warnings = [], []
+        for kind, label in (
+            (GeneratedDocumentType.REGISTRY_XLSX, "XLSX"),
+            (GeneratedDocumentType.REGISTRY_PREVIEW_PDF, "PDF"),
+        ):
+            doc = files.get((item.project_id, kind))
+            if not doc or not doc.file:
+                errors.append(f"Нет {label}")
+            elif not doc.is_actual:
+                errors.append(f"Устарел {label}")
+        if not item.is_reviewed:
+            warnings.append(item.get_review_status_display())
+        if notes.get(item.project_id):
+            warnings.append(f"Открытых замечаний — {notes[item.project_id]}")
+        row = by_id.get(item.project_id)
+        if row is not None and not row.get("acts_count"):
+            warnings.append("Нет актов")
+        check = {
+            "id": item.project_id,
+            "code": item.project.full_code or f"Проект №{item.project_id}",
+            "errors": errors,
+            "warnings": warnings,
+            "reviewed": item.is_reviewed,
+        }
+        checks.append(check)
+        if row is not None:
+            row["check"] = check
+            row["registries"] = [
+                files[item.project_id, kind]
+                for kind in (GeneratedDocumentType.REGISTRY_PREVIEW_PDF, GeneratedDocumentType.REGISTRY_XLSX)
+                if (item.project_id, kind) in files
+            ]
+    return {
+        "projects": checks,
+        "reviewed": sum(check["reviewed"] for check in checks),
+        "missing": sum(bool(check["errors"]) for check in checks),
+        "warnings": sum(bool(check["warnings"]) for check in checks),
+        "open_notes": sum(notes.values()),
+        "complete_pairs": sum(not check["errors"] for check in checks),
+    }
+
+
 class DocumentBatchDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
     permission_required = "documents_app.view_documentbatch"
     raise_exception = True
@@ -2629,6 +2726,10 @@ class DocumentBatchDetailView(LoginRequiredMixin, PermissionRequiredMixin, Detai
         generated_documents = self._get_generated_documents(batch=batch)
         attachments = self._get_batch_attachments(batch=batch)
 
+        context["checks"] = _batch_export_checks(batch, generated_documents, preview_data)
+        context["letter_documents"] = [
+            doc for doc in generated_documents if doc.document_type in GeneratedDocument.PROJECT_FORBIDDEN_TYPES
+        ]
         context["preview_data"] = preview_data
         context["generated_documents"] = generated_documents
         context["attachments"] = attachments

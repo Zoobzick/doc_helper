@@ -136,6 +136,7 @@ class JournalTests(TestCase):
         rows = list(Entry.objects.all())
         ids = [rows[2].pk, rows[0].pk]
         response = self.client.post(self.create, {"journal_ids": str(ids)})
+        self.assertContains(response, reverse("journals:ojr") + "#from-act")
         form = response.context["form"]
         self.assertEqual(form["work_start_date"].value(), date(2026, 6, 17))
         self.assertEqual(form["work_end_date"].value(), date(2026, 6, 19))

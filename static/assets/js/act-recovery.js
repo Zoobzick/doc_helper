@@ -39,8 +39,9 @@
                 status.textContent = "В другой вкладке сохранена другая форма. Автосохранение этой вкладки приостановлено.";
                 return;
             }
-            localStorage.setItem(key, JSON.stringify(snapshot()));
-            status.textContent = "Ввод сохранён в этом браузере. Файлы после восстановления нужно выбрать повторно.";
+            const data = snapshot();
+            localStorage.setItem(key, JSON.stringify(data));
+            status.textContent = "Копия сохранена в этом браузере." + (data.hasFiles ? " Файлы потребуется выбрать повторно." : "");
         } catch (_) {
             status.textContent = "Не удалось сохранить ввод в браузере. Не закрывайте страницу до сохранения акта.";
         }
@@ -62,6 +63,12 @@
                     return;
                 }
                 pending = saved;
+                const number = saved.fields.find(field => field.name === "number")?.value;
+                document.getElementById("recovery-summary").textContent = [
+                    number && "№ " + number,
+                    saved.savedAt && new Date(saved.savedAt).toLocaleString("ru-RU"),
+                    saved.hasFiles && "Файлы нужно прикрепить повторно",
+                ].filter(Boolean).join(" · ");
                 offer.hidden = false;
             }
         }
@@ -109,6 +116,7 @@
                 input.closest("tr").style.display = "none";
             }
         }
+        form.elements.namedItem("is_draft")?.dispatchEvent(new Event("change"));
         token.value = saved.token;
         pending = null;
         offer.hidden = true;
@@ -117,7 +125,7 @@
         window.__actsRefreshOriginalControls();
         dirty = true;
         save();
-        status.textContent = "Ввод восстановлен. Проверьте данные; выбранные ранее файлы прикрепите повторно.";
+        status.textContent = "Ввод восстановлен. Проверьте данные." + (saved.hasFiles ? " Прикрепите файлы повторно." : "");
     });
 
     document.getElementById("act-recovery-discard").addEventListener("click", () => {
@@ -131,12 +139,15 @@
             status.textContent = "Не удалось удалить сохранённую копию.";
         }
     });
-    form.addEventListener("input", changed);
-    form.addEventListener("change", changed);
-    // Row/project selection may change hidden inputs without input/change events.
+    for (const type of ["input", "change"]) {
+        form.addEventListener(type, event => {
+            if (event.target.name) changed();
+        });
+    }
+    form.addEventListener("projects-changed", changed);
+    // Dynamic rows and original/copy switches also update hidden fields.
     document.addEventListener("click", event => {
-        if (event.target.closest("#act-recovery-offer")) return;
-        if (event.target.closest("#act-form, #passportModal, #approvalsChooseModal")) changed();
+        if (event.target.closest("#add-material, #add-attachment, #btnPickPassports, .js-approval-add, .js-approval-remove, .js-remove-row, .js-duplicate-material, .js-att-original-btn")) changed();
     });
     form.addEventListener("submit", () => { dirty = true; save(); });
     window.addEventListener("pagehide", save);

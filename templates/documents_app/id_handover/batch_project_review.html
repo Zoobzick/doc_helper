@@ -2,6 +2,13 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
+{% block page_assets %}
+    {% load static %}
+    {% include "includes/registry_assets.html" %}
+    <link href="{% static 'assets/css/batches.css' %}" rel="stylesheet">
+    <script defer src="{% static 'assets/js/batches.js' %}"></script>
+{% endblock %}
+
 {% block content %}
     <div class="pagetitle">
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
@@ -27,9 +34,15 @@
         </div>
     </div>
 
-    <section class="section">
+    <section class="section id-batch">
         <div class="row">
             <div class="col-lg-12">
+                <div class="batch-tools">
+                    <input type="search" class="form-control" id="reviewSearch" placeholder="Номер акта или документ" aria-label="Поиск по реестру">
+                    <label><input type="checkbox" id="onlyNotes" class="form-check-input"> Только с замечаниями</label>
+                    <span role="status" id="reviewCount"></span>
+                </div>
+                <div id="review-feedback" role="status" hidden></div>
                 <div id="project-review-content">
                     {% include "documents_app/id_handover/partials/project_review_content.html" %}
                 </div>
@@ -185,116 +198,78 @@
             white-space: nowrap;
         }
 
-        .project-review-row-act td {
-            background: #dbeafe;
-            border-color: #bfdbfe;
-            color: #0f2f5f;
+        .project-review-row-act {
+            --row-bg: #e0edff;
+            --row-ink: #103f80;
+            --row-accent: #1256b0;
         }
-
-        .project-review-row-scheme td {
-            background: #fef3c7;
-            border-color: #fde68a;
-            color: #4f3500;
+        .project-review-row-scheme {
+            --row-bg: #fff7df;
+            --row-ink: #774100;
+            --row-accent: #cc8000;
         }
-
-        .project-review-row-approval td {
-            background: #dcfce7;
-            border-color: #bbf7d0;
-            color: #14532d;
+        .project-review-row-sample {
+            --row-bg: #fff0ed;
+            --row-ink: #943c25;
+            --row-accent: #d65b38;
         }
-
-        .project-review-row-appendix td {
-            background: #f3f4f6;
-            border-color: #e5e7eb;
-            color: #1f2937;
+        .project-review-row-protocol {
+            --row-bg: #f5efff;
+            --row-ink: #6134a0;
+            --row-accent: #8751c9;
         }
-
-        .project-review-row-act td:first-child {
-            border-left: 5px solid #2563eb;
+        .project-review-row-passport {
+            --row-bg: #eaf8ef;
+            --row-ink: #14613c;
+            --row-accent: #208855;
         }
-
-        .project-review-row-scheme td:first-child {
-            border-left: 5px solid #d97706;
+        .project-review-row-certificate {
+            --row-bg: #f2f8df;
+            --row-ink: #455e10;
+            --row-accent: #78952c;
         }
-
-        .project-review-row-approval td:first-child {
-            border-left: 5px solid #16a34a;
+        .project-review-row-approval {
+            --row-bg: #e4f7f8;
+            --row-ink: #075c63;
+            --row-accent: #17818b;
         }
-
-        .project-review-row-appendix td:first-child {
-            border-left: 5px solid #9ca3af;
+        .project-review-row-registry, .project-review-row-appendix {
+            --row-bg: #f5f7fa;
+            --row-ink: #445771;
+            --row-accent: #8695a9;
         }
-
-        .project-review-type {
-            display: inline-flex;
-            align-items: center;
-            padding: 0.2rem 0.55rem;
-            border-radius: 999px;
-            font-size: 0.78rem;
-            font-weight: 700;
+        #main .project-review-table tbody > tr > td {
+            background: var(--row-bg);
+            box-shadow: none;
         }
-
-        .project-review-type-act {
-            color: #175cd3;
-            background: #eff6ff;
+        #main .project-review-table tbody > tr > td:first-child {
+            border-left: 5px solid var(--row-accent);
         }
-
-        .project-review-type-appendix {
-            color: #027a48;
-            background: #ecfdf3;
+        #main .project-review-table > tbody > .project-review-row-act > td {
+            border-top: 3px solid var(--row-accent);
+            padding-block: 12px;
         }
-
-        .project-review-doc {
-            margin-top: 0.35rem;
-            line-height: 1.45;
-            color: #101828;
+        #main .project-review-table > tbody > tr:not(.project-review-row-act) > td:nth-child(2) {
+            padding-left: 26px;
         }
-
-        .project-review-doc.fw-semibold {
-            color: #17365d;
-        }
-
         .project-review-kind-badge {
-            display: inline-flex;
-            align-items: center;
-            min-height: 1.35rem;
-            padding: 0.12rem 0.5rem;
-            border-radius: 999px;
-            font-size: 0.76rem;
-            font-weight: 700;
-            line-height: 1;
-            border: 1px solid transparent;
+            display: inline-block;
+            border: 1px solid var(--row-accent);
+            color: var(--row-ink);
+            background: white;
+            border-radius: 5px;
+            padding: 2px 7px;
+            font-size: .79rem;
+            font-weight: 600;
+            margin-right: 6px;
         }
-
-        .project-review-row-act-badge {
-            color: #1d4ed8;
-            background: #eff6ff;
-            border-color: #93c5fd;
+        .project-review-row-act > td > .project-review-kind-badge {
+            color: white;
+            background: var(--row-accent);
         }
-
-        .project-review-row-scheme-badge {
-            color: #92400e;
-            background: #fffbeb;
-            border-color: #fbbf24;
-        }
-
-        .project-review-row-approval-badge {
-            color: #166534;
-            background: #f0fdf4;
-            border-color: #86efac;
-        }
-
-        .project-review-row-appendix-badge {
-            color: #4b5563;
-            background: #f9fafb;
-            border-color: #d1d5db;
-        }
-
-        .project-review-source {
-            margin-top: 0.35rem;
-            color: #475467;
-            font-size: 0.86rem;
-        }
+        .review-range { color: #365676; font-size: .82rem; }
+        .project-review-doc { margin-top: 4px; color: var(--ink); }
+        .project-review-row-act .project-review-doc { color: #103969; }
 
         .project-review-notes {
             display: grid;
@@ -516,9 +491,17 @@
 
                             const html = await response.text();
                             contentRoot.innerHTML = html;
+                            const notice = document.getElementById("review-feedback");
+                            notice.className = "alert alert-success py-2";
+                            notice.textContent = "Изменения сохранены. Состав обновлён.";
+                            notice.hidden = false;
                             bindProjectReviewControls();
                         } catch (error) {
-                            window.alert(error.message || "Не удалось обновить состав шифра.");
+                            const notice = document.getElementById("review-feedback");
+                            notice.className = "alert alert-danger py-2";
+                            notice.textContent = error.message || "Не удалось обновить состав шифра.";
+                            notice.hidden = false;
+                            notice.scrollIntoView({block: "center"});
                         } finally {
                             contentRoot.classList.remove("project-review-loading");
                         }
