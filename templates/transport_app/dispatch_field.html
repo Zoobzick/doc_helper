@@ -1,0 +1,5 @@
+<div class="dispatch-field field-{{ field.name }}">
+{% if field.name == 'remember' %}<label>{{ field }} {{ field.label }}</label>
+{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% endif %}
+{{ field.errors }}
+</div>

@@ -1,0 +1,16 @@
+#dispatch .card {padding:1.2rem; margin-bottom:1rem}
+#dispatch h2, #dispatch summary {font-weight:700; font-size:1.1rem}
+#dispatch h3 {font-weight:650; font-size:1rem}
+#dispatch .machine {border-left:4px solid #3475c6}
+#dispatch .machine.is-crane {border-left-color:#966321}
+.dispatch-grid {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem}
+.dispatch-field label {font-weight:600; margin-bottom:.3rem}
+#dispatch .errorlist {color:#b32031; margin:.25rem 0; padding:0; list-style:none}
+#dispatch .field-route, #dispatch .field-extra, #dispatch .field-remember {grid-column:1/-1}
+#dispatch .field-work, #dispatch .field-safety {grid-column:span 2}
+#dispatch-count {font-weight:600; color:#194d88; background:#e6f1ff; padding:.4rem .8rem; border-radius:.5rem}
+#dispatch .dispatch-footer {flex-direction:row; justify-content:space-between; gap:.5rem; flex-wrap:wrap}
+#dispatch .form-control {min-width:0}
+@media(max-width:1050px){.dispatch-grid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.dispatch-grid {display:flex; flex-direction:column; gap:.75rem}
+#dispatch .card {padding:.8rem}}

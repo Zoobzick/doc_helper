@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="pagetitle"><h1>Мои стропальщики</h1><a href="{% url 'transport:list' %}">Автотранспорт</a></div>
+<div class="card"><div class="card-body pt-3">
+<p>Единственный стропальщик подставляется в новую заявку на кран. Изменения списка не затронут сохранённые заявки.</p>
+{% for row in rows %}
+<div class="d-flex align-items-center flex-wrap gap-3 border-top py-3">
+<strong>{{ row.name }}</strong><span>№ {{ row.certificate|default:"—" }}</span>
+<span>Проверка знаний {{ row.checked|date:"d.m.Y"|default:"—" }}</span>
+<a class="ms-auto" href="{% url 'transport:slinger' row.pk %}">Изменить</a>
+<form method="post" action="{% url 'transport:forget' row.pk %}" onsubmit="return confirm('Удалить стропальщика из списка?')">{% csrf_token %}<button class="btn btn-sm btn-outline-danger">Удалить</button></form>
+</div>
+{% endfor %}
+</div></div>
+<form method="post" class="card"><div class="card-body pt-3">{% csrf_token %}
+<h2 class="h5">{% if entry %}Изменить данные{% else %}Добавить стропальщика{% endif %}</h2>
+<div class="row g-3 mb-3">{% for field in form %}<div class="col-md-4">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+<button class="btn btn-primary">Сохранить</button>
+{% if entry %}<a href="{% url 'transport:slingers' %}">Отмена</a>{% endif %}
+</div></form>{% endblock %}
