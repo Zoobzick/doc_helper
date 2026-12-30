@@ -1,0 +1,45 @@
+<section id="batch-checks" class="card" aria-labelledby="check-title">
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center mb-3">
+            <h2 class="card-title mb-0" id="check-title">Проверка перед выгрузкой</h2>
+            <a href="{% url 'documents:id_handover_batch_master' batch.id %}?step=1" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-sliders me-1"></i>Параметры комплекта
+            </a>
+        </div>
+        {% if not checks.projects %}
+            <p class="alert alert-warning mb-0">Нет проектов. Уточните период и выберите проекты в параметрах комплекта.</p>
+        {% else %}
+            <div class="batch-stats">
+                <div>Проверено шифров <strong>{{ checks.reviewed }} из {{ checks.projects|length }}</strong></div>
+                <div>Пары XLSX и PDF <strong>{{ checks.complete_pairs }} из {{ checks.projects|length }}</strong></div>
+                <div>Открытых замечаний <strong>{{ checks.open_notes }}</strong></div>
+            </div>
+            {% if not preview_data.projects %}
+                <p class="alert alert-danger mt-2">Не удалось загрузить состав. Проверьте параметры перед формированием.</p>
+            {% endif %}
+            {% if checks.missing or checks.warnings %}
+                <details class="batch-issues" {% if checks.projects|length < 6 %}open{% endif %}>
+                    <summary>
+                        {% if checks.missing %}<span class="text-danger">Проблемы с файлами · {{ checks.missing }}</span>{% endif %}
+                        {% if checks.warnings %}<span class="registry-status">Предупреждения · {{ checks.warnings }}</span>{% endif %}
+                    </summary>
+                    {% for item in checks.projects %}
+                        {% if item.errors or item.warnings %}
+                            <div class="batch-issue">
+                                <a href="{% url 'documents:id_handover_batch_project_review' batch.id item.id %}">{{ item.code }}</a>
+                                {% if item.errors %}<span class="text-danger">{{ item.errors|join:", " }}</span>{% endif %}
+                                {% if item.warnings %}<span>{{ item.warnings|join:" · " }}</span>{% endif %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </details>
+            {% endif %}
+            <div class="small text-muted mt-2">
+                {% if checks.missing %}Сформируйте недостающие или устаревшие реестры. {% endif %}
+                Для ZIP нужны XLSX и PDF по каждому шифру. Сервер повторно проверит актуальность при скачивании.
+                {% if checks.warnings %}Предупреждения не блокируют выгрузку.{% endif %}
+            </div>
+        {% endif %}
+        <div class="alert alert-danger mt-3 mb-0" id="generation-feedback" role="alert" tabindex="-1" hidden></div>
+    </div>
+</section>

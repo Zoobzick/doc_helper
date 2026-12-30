@@ -3,6 +3,13 @@
 
 {% block title %}{{ page_title }}{% endblock %}
 
+{% block page_assets %}
+    {% load static %}
+    {% include "includes/registry_assets.html" %}
+    <link href="{% static 'assets/css/batches.css' %}" rel="stylesheet">
+    <script defer src="{% static 'assets/js/batches.js' %}"></script>
+{% endblock %}
+
 {% block content %}
 
 
@@ -27,7 +34,7 @@
         </div>
     </div>
 
-    <section class="section">
+    <section class="section id-batch">
 
         {% if form.non_field_errors %}
             <div class="row">
@@ -56,7 +63,7 @@
 
                             <button type="button"
                                     class="wizard-step {% if not batch %}disabled-step{% endif %}"
-                                    data-step-target="2">
+                                    data-step-target="2" {% if not batch %}disabled{% endif %}>
                                 <span class="wizard-step-number">2</span>
                                 <span class="wizard-step-text">
                                     <strong>Проверка</strong>
@@ -95,7 +102,7 @@
 
                                 <div class="row g-3 mt-1">
                                     <div class="col-md-8">
-                                        <label class="form-label">{{ form.title.label }}</label>
+                                        <label class="form-label" for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>
                                         {{ form.title }}
                                         {% if form.title.errors %}
                                             <div class="invalid-feedback d-block">{{ form.title.errors|join:", " }}</div>
@@ -103,7 +110,7 @@
                                     </div>
 
                                     <div class="col-md-4">
-                                        <label class="form-label">{{ form.documentation_type.label }}</label>
+                                        <label class="form-label" for="{{ form.documentation_type.id_for_label }}">{{ form.documentation_type.label }}</label>
                                         {{ form.documentation_type }}
                                         {% if form.documentation_type.errors %}
                                             <div class="invalid-feedback d-block">{{ form.documentation_type.errors|join:", " }}</div>
@@ -111,7 +118,7 @@
                                     </div>
 
                                     <div class="col-12">
-                                        <label class="form-label">{{ form.comment.label }}</label>
+                                        <label class="form-label" for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
                                         {{ form.comment }}
                                         {% if form.comment.errors %}
                                             <div class="invalid-feedback d-block">{{ form.comment.errors|join:", " }}</div>
@@ -133,7 +140,7 @@
 
                                 <div id="periodFields" class="row g-3 mt-1">
                                     <div class="col-md-3">
-                                        <label class="form-label">{{ form.month_from.label }}</label>
+                                        <label class="form-label" for="{{ form.month_from.id_for_label }}">{{ form.month_from.label }}</label>
                                         {{ form.month_from }}
                                         {% if form.month_from.errors %}
                                             <div class="invalid-feedback d-block">{{ form.month_from.errors|join:", " }}</div>
@@ -141,7 +148,7 @@
                                     </div>
 
                                     <div class="col-md-3">
-                                        <label class="form-label">{{ form.month_to.label }}</label>
+                                        <label class="form-label" for="{{ form.month_to.id_for_label }}">{{ form.month_to.label }}</label>
                                         {{ form.month_to }}
                                         {% if form.month_to.errors %}
                                             <div class="invalid-feedback d-block">{{ form.month_to.errors|join:", " }}</div>
@@ -160,7 +167,7 @@
 
                                 <div class="row g-3">
                                     <div class="col-md-4">
-                                        <label class="form-label">{{ form.generation_mode.label }}</label>
+                                        <label class="form-label" for="{{ form.generation_mode.id_for_label }}">{{ form.generation_mode.label }}</label>
                                         {{ form.generation_mode }}
                                         {% if form.generation_mode.errors %}
                                             <div class="invalid-feedback d-block">{{ form.generation_mode.errors|join:", " }}</div>
@@ -168,7 +175,7 @@
                                     </div>
 
                                     <div class="col-md-4 letter-fields">
-                                        <label class="form-label">{{ form.letter_type.label }}</label>
+                                        <label class="form-label" for="{{ form.letter_type.id_for_label }}">{{ form.letter_type.label }}</label>
                                         {{ form.letter_type }}
                                         {% if form.letter_type.errors %}
                                             <div class="invalid-feedback d-block">{{ form.letter_type.errors|join:", " }}</div>
@@ -176,7 +183,7 @@
                                     </div>
 
                                     <div class="col-md-4 letter-fields">
-                                        <label class="form-label">{{ form.letter_number.label }}</label>
+                                        <label class="form-label" for="{{ form.letter_number.id_for_label }}">{{ form.letter_number.label }}</label>
                                         {{ form.letter_number }}
                                         {% if form.letter_number.errors %}
                                             <div class="invalid-feedback d-block">{{ form.letter_number.errors|join:", " }}</div>
@@ -184,7 +191,7 @@
                                     </div>
 
                                     <div class="col-md-4 letter-fields">
-                                        <label class="form-label">{{ form.letter_date.label }}</label>
+                                        <label class="form-label" for="{{ form.letter_date.id_for_label }}">{{ form.letter_date.label }}</label>
                                         {{ form.letter_date }}
                                         {% if form.letter_date.errors %}
                                             <div class="invalid-feedback d-block">{{ form.letter_date.errors|join:", " }}</div>
@@ -207,7 +214,7 @@
                                 <div id="oneProjectBlock" class="project-scope-block">
                                     <div class="row g-3">
                                         <div class="col-md-12">
-                                            <label class="form-label">{{ form.one_project.label }}</label>
+                                            <label class="form-label" for="{{ form.one_project.id_for_label }}">{{ form.one_project.label }}</label>
                                             {{ form.one_project }}
                                             {% if form.one_project.errors %}
                                                 <div class="invalid-feedback d-block">{{ form.one_project.errors|join:", " }}</div>
@@ -219,13 +226,23 @@
                                 <div id="multipleProjectsBlock" class="project-scope-block">
                                     <div class="row g-3">
                                         <div class="col-md-12">
-                                            <label class="form-label">{{ form.multiple_projects.label }}</label>
+                                            <label class="form-label" for="{{ form.multiple_projects.id_for_label }}">{{ form.multiple_projects.label }}</label>
                                             {{ form.multiple_projects }}
+                                            <div id="project-picker" hidden>
+                                                <input type="search" class="form-control" aria-label="Поиск проектов" placeholder="Найти по шифру">
+                                                <div class="batch-tools">
+                                                    <button type="button" class="btn btn-outline-primary btn-sm" data-select>Выбрать найденные</button>
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-deselect>Снять выбор с найденных</button>
+                                                    <label><input type="checkbox" class="form-check-input" data-selected> Только выбранные</label>
+                                                </div>
+                                                <div class="batch-options"></div>
+                                                <div class="form-text" role="status"></div>
+                                            </div>
                                             {% if form.multiple_projects.errors %}
                                                 <div class="invalid-feedback d-block">{{ form.multiple_projects.errors|join:", " }}</div>
                                             {% endif %}
-                                            <div class="form-text">
-                                                Для выбора нескольких проектов используй Ctrl / Shift.
+                                            <div class="form-text" id="multiProjectHelp">
+                                                Для выбора нескольких проектов используйте Ctrl или Shift.
                                             </div>
                                         </div>
                                     </div>
@@ -278,7 +295,7 @@
                         <div class="card-body pt-3">
                             <h5 class="card-title">Подсказка</h5>
 
-                            <div class="small text-muted mb-2">На этом шаге задаются:</div>
+                            <div class="small text-muted mb-2">Проверьте перед сохранением</div>
                             <ul class="mb-0 ps-3">
                                 <li>за какой период собирать комплект;</li>
                                 <li>что именно формировать;</li>
@@ -291,7 +308,7 @@
                     {% if batch %}
                         <div class="card">
                             <div class="card-body pt-3">
-                                <h5 class="card-title">Сводка batch</h5>
+                                <h5 class="card-title">Сводка комплекта</h5>
 
                                 <div class="border rounded p-3 mb-2">
                                     <div class="small text-muted">Название</div>
@@ -327,7 +344,7 @@
                             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                 <div>
                                     <h5 class="card-title mb-0">Шаг 2. Проверка шифров</h5>
-                                    <div class="text-muted small mt-1">Проверь шифры, состав актов, страницы и замечания. После проверки всех шифров переходи в карточку комплекта для генерации и выдачи файлов.</div>
+                                    <div class="text-muted small mt-1">Сверьте акты, страницы и замечания. Сформировать документы можно в карточке комплекта.</div>
                                 </div>
 
                                 {% if batch %}
@@ -349,29 +366,29 @@
 
                             {% if not batch %}
                                 <div class="alert alert-info mb-0 mt-3">
-                                    Сначала создай черновик, и здесь появится состав комплекта.
+                                    Сохраните черновик, чтобы увидеть состав комплекта.
                                 </div>
                             {% elif preview_data %}
                                 <div class="row g-3 mt-1 mb-4">
-                                    <div class="col-md-3">
+                                    <div class="col-6 col-md-3">
                                         <div class="border rounded p-3 h-100">
                                             <div class="small text-muted">Шифров в комплекте</div>
                                             <div class="fs-5 fw-bold">{{ preview_data.summary.projects_count }}</div>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-6 col-md-3">
                                         <div class="border rounded p-3 h-100">
                                             <div class="small text-muted">Актов к проверке</div>
                                             <div class="fs-5 fw-bold">{{ preview_data.summary.acts_count }}</div>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-6 col-md-3">
                                         <div class="border rounded p-3 h-100">
-                                            <div class="small text-muted">Строк будущих реестров</div>
+                                            <div class="small text-muted">Строк реестров</div>
                                             <div class="fs-5 fw-bold">{{ preview_data.summary.registry_rows_count }}</div>
                                         </div>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-6 col-md-3">
                                         <div class="border rounded p-3 h-100">
                                             <div class="small text-muted">Всего листов</div>
                                             <div class="fs-5 fw-bold">{{ preview_data.summary.total_sheets_count }}</div>
@@ -383,7 +400,7 @@
                                     Проверено шифров: <strong>{{ preview_data.summary.reviewed_projects_count }}</strong>
                                     из <strong>{{ preview_data.summary.projects_count }}</strong>.
                                     {% if not preview_data.summary.all_projects_reviewed %}
-                                        Сначала пройди проверку всех шифров, затем переходи в карточку комплекта.
+                                        Проверьте оставшиеся шифры, затем откройте карточку комплекта.
                                     {% else %}
                                         Все шифры проверены, можно перейти в карточку комплекта.
                                         <a href="{% url 'documents:id_handover_batch_detail' batch.id %}" class="alert-link ms-1">
@@ -392,9 +409,10 @@
                                     {% endif %}
                                 </div>
 
+                                {% include "documents_app/id_handover/partials/project_filter.html" %}
                                 <div class="batch-review-stack">
                                     {% for project in preview_data.projects %}
-                                        <div class="batch-review-project batch-review-project-compact" id="project-{{ project.project_id }}">
+                                        <div class="batch-review-project batch-review-project-compact" id="project-{{ project.project_id }}" data-code="{{ project.project_code }}" data-reviewed="{{ project.is_reviewed|yesno:'yes,no' }}">
                                             <div class="batch-review-summary">
                                                 <div class="batch-review-main">
                                                     <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -418,9 +436,9 @@
                                                     </div>
                                                     <div class="batch-review-note">
                                                         {% if batch.selection_mode == "range" %}
-                                                            Проверь, что в состав этого шифра попали все нужные акты за период. Если чего-то не хватает, добавь акт вручную или открой нужный акт на редактирование.
+                                                            Сверьте акты за выбранный период. Недостающие акты можно добавить вручную.
                                                         {% else %}
-                                                            Проверь состав будущего реестра и при необходимости добавь недостающие акты этого же проекта.
+                                                            Проверьте состав реестра и добавьте недостающие акты проекта.
                                                         {% endif %}
                                                     </div>
                                                 </div>
@@ -525,7 +543,7 @@
                 </div>
             </div>
         </div>
-        <div class="wizard-actions-sticky">
+        <div class="wizard-actions-sticky" {% if not batch %}hidden{% endif %}>
             <div class="card mb-0">
                 <div class="card-body py-3">
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -535,7 +553,7 @@
 
                         <div class="d-flex gap-2">
                             <button type="button" class="btn btn-outline-primary" id="prevStepBtn">
-                                Назад по шагам
+                                Назад
                             </button>
                             <button type="button" class="btn btn-primary" id="nextStepBtn">
                                 Далее
@@ -586,6 +604,7 @@
 
                                     <div class="col-12">
                                         <label for="addActSelect" class="form-label">Акт</label>
+                                        <input type="search" id="actSearch" class="form-control mb-2" placeholder="Номер или название работ" aria-label="Поиск доступных актов">
                                         <select name="act_id" id="addActSelect" class="form-select" required disabled>
                                             <option value="">Выберите проект</option>
                                         </select>
@@ -1042,7 +1061,10 @@
                     });
 
                     stepButtons.forEach(button => {
-                        button.classList.toggle("active", Number(button.dataset.stepTarget) === step);
+                        const active = Number(button.dataset.stepTarget) === step;
+                        button.classList.toggle("active", active);
+                        if (active) button.setAttribute("aria-current", "step");
+                        else button.removeAttribute("aria-current");
                     });
 
                     if (prevBtn) {
@@ -1051,7 +1073,7 @@
 
                     if (nextBtn) {
                         nextBtn.disabled = !hasBatch && step === 1;
-                        nextBtn.textContent = step === 1 ? "Далее к проверке" : "Открыть карточку комплекта";
+                        nextBtn.textContent = step === 1 ? "К проверке" : "Открыть карточку комплекта";
                     }
                 }
 
@@ -1185,7 +1207,23 @@
 
                 const bsModal = window.bootstrap.Modal.getOrCreateInstance(modalElement);
 
+                let lookupRequest;
                 let currentProject = null;
+                const actSearch = document.getElementById("actSearch");
+                actSearch.addEventListener("input", () => {
+                    const query = actSearch.value.trim().toLowerCase();
+                    let found = 0;
+                    for (const option of actSelect.options) {
+                        if (!option.value) continue;
+                        option.hidden = !option.textContent.toLowerCase().includes(query);
+                        if (!option.hidden) found++;
+                    }
+                    if (actSelect.selectedOptions[0]?.hidden) {
+                        actSelect.value = "";
+                        updateSelectedActPreview();
+                    }
+                    if (!actSelect.disabled) actSelect.options[0].textContent = found ? "Выберите акт" : "Нет совпадений";
+                });
                 let currentActs = [];
 
                 function setHiddenState(el, hidden) {
@@ -1194,6 +1232,8 @@
                 }
 
                 function resetModalStates() {
+                    actSearch.value = "";
+                    actSearch.disabled = true;
                     currentActs = [];
                     actSelect.innerHTML = '<option value="">Выберите акт</option>';
                     actSelect.disabled = true;
@@ -1263,6 +1303,7 @@
                     });
 
                     actSelect.disabled = false;
+                    actSearch.disabled = false;
                     helpText.textContent = "Показаны доступные акты выбранного проекта.";
                 }
 
@@ -1271,12 +1312,16 @@
                         return;
                     }
 
+                    lookupRequest?.abort();
+                    const controller = new AbortController();
+                    lookupRequest = controller;
                     resetModalStates();
                     setHiddenState(loadingState, false);
                     helpText.textContent = "Загрузка списка актов...";
 
                     try {
                         const response = await fetch(currentProject.lookupUrl, {
+                            signal: controller.signal,
                             method: "GET",
                             headers: {
                                 "X-Requested-With": "XMLHttpRequest",
@@ -1294,8 +1339,9 @@
                             ? data.results
                             : (Array.isArray(data.acts) ? data.acts : []);
 
-                        fillActs(acts);
+                        if (!controller.signal.aborted) fillActs(acts);
                     } catch (error) {
+                        if (controller.signal.aborted) return;
                         console.error("Add act lookup error:", error);
                         actSelect.innerHTML = '<option value="">Ошибка загрузки</option>';
                         actSelect.disabled = true;
@@ -1303,7 +1349,7 @@
                         helpText.textContent = "Не удалось получить список актов.";
                         setHiddenState(errorState, false);
                     } finally {
-                        setHiddenState(loadingState, true);
+                        if (!controller.signal.aborted) setHiddenState(loadingState, true);
                     }
                 }
 
@@ -1334,7 +1380,11 @@
                         lines.push(`Статус: ${actStatus}`);
                     }
 
-                    selectedActPreview.innerHTML = lines.map(line => `<div>${line}</div>`).join("");
+                    selectedActPreview.replaceChildren(...lines.map(line => {
+                        const node = document.createElement("div");
+                        node.textContent = line;
+                        return node;
+                    }));
                     submitBtn.disabled = false;
                 }
 
@@ -1349,6 +1399,7 @@
                 actSelect.addEventListener("change", updateSelectedActPreview);
 
                 modalElement.addEventListener("hidden.bs.modal", function () {
+                    lookupRequest?.abort();
                     currentProject = null;
                     currentActs = [];
                     addActForm.reset();

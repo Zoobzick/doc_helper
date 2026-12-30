@@ -1,0 +1,90 @@
+#ojr-dialog {width:min(680px,96vw); border:0; border-radius:var(--bs-border-radius-lg); color:inherit}
+#ojr-dialog::backdrop {background:rgba(0,0,0,.5)}
+#ojr-dialog .modal-body {overflow-y:auto}
+
+#editor {max-height:90dvh}
+
+@media(min-width:992px) and (min-height:600px) {
+    .ojr-filter {position:sticky; top:60px; z-index:990}
+}
+#ojr-table {table-layout:fixed}
+#ojr-table th:first-child {width:9rem}
+#ojr-table tbody tr {cursor:pointer}
+#ojr-table time {white-space:nowrap; font-variant-numeric:tabular-nums}
+#ojr-table .work {overflow-wrap:anywhere; white-space:pre-line; flex:1; min-width:0}
+#ojr-table .icon-action {width:34px; height:34px; display:inline-flex; align-items:center; justify-content:center; padding:0}
+#ojr-table .table-active > td {--bs-table-bg-state:var(--bs-primary-bg-subtle)}
+@media(max-width:575px) {
+    .ojr-toolbar > *, .ojr-toolbar .dropdown-toggle {font-size:.875rem; padding-inline:.5rem}
+    .ojr-toolbar .dropdown {padding:0}
+    .ojr-selection > button {flex:1 1 calc(50% - .25rem); padding-inline:.25rem}
+    #editor .row > label {flex-basis:100%}
+    #editor .btn {font-size:.875rem}
+    #ojr-table time {display:block; font-size:.875rem}
+    #ojr-table .work {flex-basis:100%}
+    #ojr-actions .btn {font-size:.875rem}
+}
+
+#ojr { scroll-margin-top:72px }
+#ojr .card-body { container-type:inline-size }
+#ojr .ojr-toolbar h2 { font-size:1.15rem; font-weight:700 }
+#ojr-total { color:#526883; font-size:.95rem; margin-left:.25rem }
+.ojr-search {
+    display:grid;
+    grid-template-columns:minmax(12rem,1fr) repeat(2, 10.25rem) auto;
+    align-items:end;
+    gap:.75rem;
+}
+.ojr-search label, #ojr-dialog .form-label { font-weight:600 }
+.ojr-search input { margin-top:.3rem; min-width:0 }
+.ojr-info {
+    display:flex;
+    flex-wrap:wrap;
+    gap:.2rem 1rem;
+    color:#526883;
+    font-size:.9rem;
+    margin:.7rem 0;
+}
+#summary { color:#144e96; font-weight:600 }
+#ojr-period-error { color:#a51d31; margin-top:.5rem }
+.ojr-selection {
+    padding:.6rem;
+    border-radius:.5rem;
+    background:#f3f6fa;
+}
+#ojr-actions.has-selection .ojr-selection { background:#e6f0ff }
+.ojr-selection .btn:not(#create-act) { background:white }
+.ojr-selection .btn:not(#create-act):is(:hover,:focus-visible) { color:#104484; background:#edf5ff }
+#ojr-table th { background:#f3f6fa; color:#465d78; font-size:.9rem }
+#ojr-table :is(td,th) { padding:.65rem .75rem; border-color:#dbe4ef }
+#ojr-table tbody tr:hover td { background:#f5f9ff }
+#ojr-table tbody tr.table-active td { background:#e6f1ff; box-shadow:none }
+#ojr-table tbody tr.table-active td:first-child { box-shadow:inset 4px 0 #165ab5 }
+#ojr-table input { width:1.1rem; height:1.1rem; margin-top:.15rem; cursor:pointer }
+#ojr-table .icon-action[data-action="delete"] { margin-left:.45rem }
+#ojr-feedback:not(:empty), #editor #count:not(:empty) {
+    padding:.7rem .85rem;
+    background:#eef6ff;
+    border-radius:.45rem;
+    margin-bottom:.75rem;
+}
+#ojr-dialog .modal-title { font-weight:700 }
+#ojr-dialog .modal-body { min-height:0 }
+#ojr-dialog #main-period label { font-weight:600 }
+#ojr-dialog :is(#steel-option, #water-option) { color:#144e96; font-weight:600 }
+@container (max-width: 760px) {
+    .ojr-search { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem }
+    .ojr-search label:first-child { grid-column:1 / -1 }
+    .ojr-search button { grid-column:1 / -1 }
+    .ojr-selection .btn { flex:1 1 45%; font-size:.85rem; padding-inline:.25rem }
+    #ojr-table :is(td,th) { padding:.5rem .3rem }
+    #ojr .ojr-toolbar h2 { width:100% }
+}
+@media (max-width:575px) {
+    #ojr-table th:first-child { width:5.7rem }
+    #ojr-table td:first-child { vertical-align:top }
+    #ojr-table .form-check-input { margin:0 0 .25rem !important }
+    #ojr-table .icon-action { width:38px; height:38px }
+    #ojr-pages .page-link { font-size:.85rem; padding:.45rem }
+    #ojr-dialog #again { order:1; width:100% }
+}

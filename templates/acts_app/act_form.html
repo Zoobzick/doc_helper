@@ -11,7 +11,7 @@
 
 
 {% block title %}
-    {% if mode == "create" %}Создать акт{% else %}Редактировать акт{% endif %}
+    {% if mode == "create" %}Новый АОСР{% else %}Редактирование АОСР №{{ act.number }}{% endif %}
 {% endblock %}
 
 {% block page_assets %}
@@ -21,7 +21,7 @@
 
 {% block content %}
     <div class="pagetitle">
-        <h1>{% if mode == "create" %}Создать акт{% else %}Редактировать акт{% endif %}</h1>
+        <h1>{% if mode == "create" %}Новый АОСР{% else %}Редактирование АОСР №{{ act.number }}{% endif %}</h1>
 
         <nav>
             <ol class="breadcrumb">
@@ -58,7 +58,7 @@
                             Работы различаются. Укажите общее наименование или измените выбор в журнале.
                             <ul>{% for name in journal_names %}<li>{{ name }}</li>{% endfor %}</ul>
                         {% endif %}
-                        <a href="{% url 'journals:ojr' %}">Вернуться в ОЖР</a>
+                        <a href="{% url 'journals:ojr' %}#from-act">Вернуться в ОЖР</a>
                     </div>
                 {% endif %}
                 {% if registry_count %}
@@ -68,7 +68,8 @@
                 {% endif %}
                 <input type="hidden" name="recovery_token" value="{{ request.POST.recovery_token|default:'' }}">
                 <div id="act-recovery-offer" class="alert alert-info" hidden>
-                    Есть незавершённое заполнение акта в этом браузере.
+                    <strong>В браузере есть незавершённый АОСР</strong>
+                    <div class="mb-2" id="recovery-summary"></div>
                     <button type="button" class="btn btn-sm btn-primary" id="act-recovery-restore">Восстановить</button>
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="act-recovery-discard">Удалить копию</button>
                 </div>
@@ -81,61 +82,39 @@
                 {% endfor %}
             </template>
 
-            <!-- ВЫБОР ПРОЕКТОВ -->
-            <div class="card mb-3">
+            <div class="card mb-3" id="act-projects">
                 <div class="card-body pt-3">
-                    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-start">
-                        <div>
-                            <h5 class="card-title mb-0">Выбор проектов</h5>
-                        </div>
-
-                        {# единый “инстанс” выбранных проектов (будем переносить в rest-form) #}
-                        <div id="selected-projects-box" class="text-end">
-                            <div class="small text-muted">Шифры проектов:</div>
-                            <div class="fw-semibold" id="selected-projects-label">—</div>
-                        </div>
+                    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                        <h2 class="card-title mb-0">Проекты <span id="project-count"></span></h2>
+                        <button type="button" class="btn btn-outline-primary btn-sm" hidden
+                                aria-controls="project-options" aria-expanded="true" id="project-toggle">Изменить выбор</button>
                     </div>
-
-
+                    <div id="project-options">
+                    <p class="text-muted mt-2 mb-0">Выберите один или несколько шифров. Поиск сохраняет сделанный выбор.</p>
                     <div class="row g-2 mt-3">
                         <div class="col-12 col-lg-6">
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                                <input type="text"
+                                <input type="search"
                                        class="form-control"
                                        id="project-search" aria-label="Поиск проекта"
-                                       placeholder="Поиск проекта…">
+                                       placeholder="Введите шифр проекта">
                             </div>
                         </div>
 
                         <div class="col-12 col-lg-6">
                             <div class="d-flex flex-wrap gap-2 justify-content-lg-end align-items-center">
                                 <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-clear-projects">
-                                    Очистить
+                                    Снять выбор
                                 </button>
                                 <button type="button" class="btn btn-primary btn-sm" id="btn-continue">
                                     Продолжить
                                 </button>
-                                <a class="btn btn-outline-secondary btn-sm" href="{% url 'acts_app:act_list' %}">
+                                <a class="btn btn-outline-secondary btn-sm" href="{% if journal_source %}{% url 'journals:ojr' %}#from-act{% else %}{% url 'acts_app:act_list' %}{% endif %}">
                                     Назад
                                 </a>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="mt-3" id="selected-project-chips">
-                        {% if selected_projects %}
-                            {% for p in selected_projects %}
-                                <span class="badge bg-light text-dark border me-1 mb-1 project-chip"
-                                      data-id="{{ p.id }}"
-                                      data-label="{{ p.label }}"
-                                      style="cursor:pointer;">
-                                    {{ p.label }} ×
-                                </span>
-                            {% endfor %}
-                        {% else %}
-                            <span class="text-muted small">Проекты не выбраны.</span>
-                        {% endif %}
                     </div>
 
                     {# скрытые inputs, которые реально отправляются в POST #}
@@ -148,87 +127,74 @@
                     <div class="mt-3 border rounded p-2" style="max-height: 360px; overflow:auto;">
                         <div class="row g-2" id="projects-grid"></div>
 
-                        <div class="text-muted small mt-2" id="projects-loading" style="display:none;">
+                        <div class="text-muted small mt-2" role="status" id="projects-loading" style="display:none;">
                             Загрузка…
                         </div>
 
-                        <div class="text-muted small mt-2" id="projects-empty" style="display:none;">
+                        <div class="text-muted small mt-2" role="status" id="projects-empty" style="display:none;">
                             Ничего не найдено.
                         </div>
                     </div>
+                    <button id="projects-retry" type="button" class="btn btn-outline-primary btn-sm mt-2" hidden>Повторить поиск</button>
+                    </div>
+                    <div id="selected-project-chips" class="d-flex flex-wrap gap-2 mt-2">
+                        {% for p in selected_projects %}
+                            <span class="project-chip" data-id="{{ p.id }}" data-label="{{ p.label }}">{{ p.label }}</span>
+                        {% endfor %}
+                    </div>
+                    <div id="project-warning" role="alert" class="text-danger mt-2" hidden>Выберите хотя бы один проект.</div>
                 </div>
             </div>
 
-            <!-- ОСТАЛЬНАЯ ФОРМА -->
             <div id="rest-form" style="display:none;">
-
-                {# сюда переносим единственный блок “Шифры проектов” #}
-                <div class="mb-3" id="selected-projects-box-placeholder"></div>
                 <nav class="act-sections" aria-label="Разделы акта">
+                    <a href="#act-projects">Проекты</a>
                     <a href="#act-main">Основное</a>
-                    <a href="#act-approvals">Согласования</a>
-                    <a href="#act-materials">Материалы</a>
-                    <a href="#act-documents">Приложения</a>
+                    <a href="#act-approvals">Согласования <span data-count="approvals"></span></a>
+                    <a href="#act-materials">Материалы <span data-count="materials"></span></a>
+                    <a href="#act-documents">Приложения <span data-count="documents"></span></a>
                     <a href="#act-parties-block">Подписанты</a>
-                    <a href="#act-save">К сохранению ↓</a>
+                    <a href="#act-save">Сохранение ↓</a>
                 </nav>
 
                 <!-- ОСНОВНОЕ -->
                 <div class="card mb-3">
                     <div class="card-body pt-3">
-                        <h5 id="act-main" class="card-title mb-3">Основное</h5>
+                        <h5 id="act-main" class="card-title mb-3">Основные данные</h5>
 
-                        <div class="row g-3 align-items-start">
-                            <div class="col-12 col-lg-6">
-                                <div class="row g-3">
-                                    <div class="col-6">
-                                        <label class="form-label" for="{{ form.number.id_for_label }}">{{ form.number.label }}</label>
-                                        {{ form.number }}
-                                    </div>
-
-                                    <div class="col-6">
-                                        <label class="form-label" for="{{ form.act_date.id_for_label }}">{{ form.act_date.label }}</label>
-                                        {{ form.act_date }}
-                                    </div>
-
-                                    <div class="col-12">
-                                        <label class="form-label" for="{{ form.work_name.id_for_label }}">{{ form.work_name.label }}</label>
-                                        {{ form.work_name }}
-                                    </div>
-                                </div>
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6 col-xl-6">
+                                <label class="form-label" for="{{ form.number.id_for_label }}">{{ form.number.label }}</label>
+                                {{ form.number }}
                             </div>
-
-                            {# В 1 столбец: дата начала / дата окончания / экземпляры #}
-                            <div class="col-12 col-lg-3">
-                                <div class="mb-2">
-                                    <label class="form-label" for="{{ form.work_start_date.id_for_label }}">{{ form.work_start_date.label }}</label>
-                                    {{ form.work_start_date }}
-                                </div>
-
-                                <div class="mb-2">
-                                    <label class="form-label" for="{{ form.work_end_date.id_for_label }}">{{ form.work_end_date.label }}</label>
-                                    {{ form.work_end_date }}
-                                </div>
-
-                                <div class="mb-2">
-                                    <label class="form-label" for="{{ form.copies_count.id_for_label }}">{{ form.copies_count.label }}</label>
-                                    {{ form.copies_count }}
-                                    <div class="form-text">По умолчанию 3.</div>
-                                </div>
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label class="form-label" for="{{ form.act_date.id_for_label }}">{{ form.act_date.label }}</label>
+                                {{ form.act_date }}
                             </div>
-
-                            <div class="col-12">
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label class="form-label" for="{{ form.copies_count.id_for_label }}">{{ form.copies_count.label }}</label>
+                                {{ form.copies_count }}
+                            </div>
+                            <div class="col-12 col-md-6 col-xl-6">
+                                <label class="form-label" for="{{ form.work_name.id_for_label }}">{{ form.work_name.label }}</label>
+                                {{ form.work_name }}
+                            </div>
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label class="form-label" for="{{ form.work_start_date.id_for_label }}">{{ form.work_start_date.label }}</label>
+                                {{ form.work_start_date }}
+                            </div>
+                            <div class="col-12 col-md-6 col-xl-3">
+                                <label class="form-label" for="{{ form.work_end_date.id_for_label }}">{{ form.work_end_date.label }}</label>
+                                {{ form.work_end_date }}
+                            </div>
+                            <div class="col-12 col-md-6 col-xl-6">
                                 <label class="form-label" for="{{ form.allow_next_works_text.id_for_label }}">{{ form.allow_next_works_text.label }}</label>
                                 {{ form.allow_next_works_text }}
                             </div>
-
-
-                            <div class="col-12">
+                            <div class="col-12 col-md-6 col-xl-6">
                                 <label class="form-label" for="{{ form.work_norms_text.id_for_label }}">{{ form.work_norms_text.label }}</label>
                                 {{ form.work_norms_text }}
                             </div>
-
-
                         </div>
                     </div>
                 </div>
@@ -427,7 +393,7 @@
                 <div class="card mb-3">
                     <div class="card-body pt-3">
                         <div class="d-flex justify-content-between align-items-center">
-                            <h5 id="act-documents" class="card-title mb-0">Предъявлены документы, подтверждающие соответствие работ</h5>
+                            <h5 id="act-documents" class="card-title mb-0">Приложения к акту</h5>
                             <button type="button" class="btn btn-sm btn-outline-primary" id="add-attachment">
                                 <i class="bi bi-plus-lg me-1"></i>Добавить документ
                             </button>
@@ -579,22 +545,28 @@
                     {% endif %}
                 </div>
 
-                <div id="act-save" class="form-check form-switch mb-3">
-                    {{ form.is_draft }}
-                    <label class="form-check-label" for="{{ form.is_draft.id_for_label }}">Черновик</label>
-                </div>
-                <div class="d-flex flex-wrap gap-2 align-items-center">
-                    <button class="btn btn-success" type="submit">
-                        {% if mode == "create" %}Создать{% else %}Сохранить{% endif %}
-                    </button>
-
+                <div id="act-save" class="card">
+                    <div class="card-body pt-3 d-flex align-items-center justify-content-between flex-wrap gap-3">
+                        <div>
+                            <div class="form-check form-switch">
+                                {{ form.is_draft }}
+                                <label class="form-check-label fw-semibold" for="{{ form.is_draft.id_for_label }}">Сохранить как черновик</label>
+                            </div>
+                            <div class="text-muted small" id="draft-help">Для черновика также нужны обязательные поля.</div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <button class="btn btn-primary" type="submit" id="act-submit">
+                                {% if mode == "create" %}Создать АОСР{% else %}Сохранить изменения{% endif %}
+                            </button>
                     {% if mode != "create" and act %}
                         <a class="btn btn-outline-secondary" href="{% url 'acts_app:act_detail' act.uuid %}">
                             К деталям
                         </a>
                     {% endif %}
 
-                    <a class="btn btn-outline-secondary" href="{% url 'acts_app:act_list' %}">Отмена</a>
+                    <a class="btn btn-outline-secondary" href="{% if journal_source %}{% url 'journals:ojr' %}#from-act{% else %}{% url 'acts_app:act_list' %}{% endif %}">Отмена</a>
+                        </div>
+                    </div>
                 </div>
             </div>
         </form>
@@ -717,23 +689,6 @@
 
 
     <style>
-        /* чипы выбранных проектов */
-        .project-chip {
-            font-size: 0.85rem;
-            white-space: nowrap;
-            max-width: 100%;
-        }
-
-        /* шифры в карточках выдачи */
-        .project-card-title {
-            font-size: 0.9rem;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-    </style>
-
-    <style>
         .is-disabled {
             background-color: #f8f9fa !important;
             cursor: not-allowed;
@@ -762,9 +717,22 @@
             const btnContinue = document.getElementById("btn-continue");
             const btnClear = document.getElementById("btn-clear-projects");
 
-            const selectedBox = document.getElementById("selected-projects-box");
-            const selectedBoxPlaceholder = document.getElementById("selected-projects-box-placeholder");
-            const labelTop = document.getElementById("selected-projects-label");
+            const options = document.getElementById("project-options");
+            const toggle = document.getElementById("project-toggle");
+            const retry = document.getElementById("projects-retry");
+            const warning = document.getElementById("project-warning");
+            const form = document.getElementById("act-form");
+
+            function expandProjects(expanded) {
+                options.hidden = !expanded;
+                toggle.hidden = expanded;
+                toggle.setAttribute("aria-expanded", String(expanded));
+                if (expanded) searchInput.focus();
+            }
+            toggle.addEventListener("click", () => expandProjects(true));
+            searchInput.addEventListener("keydown", event => {
+                if (event.key === "Enter") event.preventDefault();
+            });
 
             // id -> label (главное: сохраняем подписи, чтобы чипы не превращались в "×")
             const selectedLabels = new Map();
@@ -788,28 +756,21 @@
                 }
             }
 
-            function refreshTopLabel() {
-                const ids = Array.from(getSelectedIds());
-                const labels = ids.map(id => selectedLabels.get(id)).filter(Boolean);
-                labelTop.textContent = labels.length ? labels.join(", ") : "—";
-            }
-
             function renderChips() {
                 const selected = getSelectedIds();
-                chipsBox.innerHTML = "";
-
-                if (!selected.size) {
-                    chipsBox.innerHTML = '<span class="text-muted small">Проекты не выбраны.</span>';
-                    refreshTopLabel();
-                    return;
-                }
+                chipsBox.replaceChildren();
+                document.getElementById("project-count").textContent = selected.size ? "· " + selected.size : "";
+                btnClear.disabled = btnContinue.disabled = !selected.size;
+                warning.hidden = !!selected.size || restForm.style.display === "none";
+                if (!selected.size && options.hidden) expandProjects(true);
 
                 for (const id of selected) {
                     const label = selectedLabels.get(id) || ("Проект #" + id);
 
-                    const chip = document.createElement("span");
-                    chip.className = "badge bg-light text-dark border me-1 mb-1 project-chip";
-                    chip.style.cursor = "pointer";
+                    const chip = document.createElement("button");
+                    chip.type = "button";
+                    chip.className = "project-chip";
+                    chip.setAttribute("aria-label", "Убрать проект " + label);
                     chip.dataset.id = id;
                     chip.dataset.label = label;
                     chip.textContent = label + " ×";
@@ -818,6 +779,7 @@
                         const s = getSelectedIds();
                         s.delete(id);
                         setSelectedIds(s);
+                        form.dispatchEvent(new Event("projects-changed"));
 
                         const cb = document.querySelector('.project-checkbox[value="' + CSS.escape(id) + '"]');
                         if (cb) cb.checked = false;
@@ -828,7 +790,7 @@
                     chipsBox.appendChild(chip);
                 }
 
-                refreshTopLabel();
+
             }
 
             function canOpenRest() {
@@ -838,13 +800,18 @@
             function openRestIfPossible() {
                 if (!canOpenRest()) return;
 
-                if (selectedBox && selectedBoxPlaceholder && selectedBox.parentElement !== selectedBoxPlaceholder) {
-                    selectedBoxPlaceholder.appendChild(selectedBox);
-                }
-
                 restForm.style.display = "";
-                restForm.scrollIntoView({behavior: "smooth", block: "start"});
+                expandProjects(false);
+                document.getElementById("id_number").focus({preventScroll:true});
+                restForm.scrollIntoView({block: "start"});
             }
+
+            form.addEventListener("submit", event => {
+                if (canOpenRest()) return;
+                event.preventDefault();
+                warning.hidden = false;
+                expandProjects(true);
+            });
 
             function renderResults(results) {
                 const selected = getSelectedIds();
@@ -865,7 +832,7 @@
                     // ID скрыт полностью (никакой строки ID:)
                     col.innerHTML = `
         <label class="d-flex gap-2 align-items-start border rounded p-2 w-100">
-          <input class="form-check-input mt-1 project-checkbox" type="checkbox" value="${id}">
+          <input class="form-check-input mt-1 project-checkbox" type="checkbox">
           <div class="project-card-title"></div>
         </label>
       `;
@@ -873,7 +840,8 @@
                     col.querySelector(".project-card-title").textContent = label;
 
                     const cb = col.querySelector(".project-checkbox");
-                    if (selected.has(id)) cb.checked = true;
+                    cb.value = id;
+                    cb.checked = selected.has(id);
 
                     cb.addEventListener("change", () => {
                         const s = getSelectedIds();
@@ -881,6 +849,7 @@
                         else s.delete(id);
 
                         setSelectedIds(s);
+                        form.dispatchEvent(new Event("projects-changed"));
 
                         // если выбрали — гарантируем label
                         if (cb.checked) selectedLabels.set(id, label);
@@ -896,9 +865,15 @@
                 renderChips();
             }
 
+            let request;
             let timer = null;
 
             async function loadProjects(q) {
+                clearTimeout(timer);
+                request?.abort();
+                const controller = new AbortController();
+                request = controller;
+                retry.hidden = true;
                 const query = (q || "").trim();
 
                 loading.style.display = "";
@@ -906,19 +881,26 @@
 
                 try {
                     const url = query ? (searchUrl + "?q=" + encodeURIComponent(query)) : searchUrl;
-                    const resp = await fetch(url, {headers: {"X-Requested-With": "XMLHttpRequest"}});
+                    const resp = await fetch(url, {signal: controller.signal, headers: {"X-Requested-With": "XMLHttpRequest"}});
+                    if (!resp.ok) throw new Error();
                     const data = await resp.json();
+                    if (controller.signal.aborted) return;
+                    empty.textContent = "Проекты не найдены. Проверьте шифр.";
                     renderResults(data.results || []);
                 } catch (e) {
+                    if (controller.signal.aborted) return;
                     grid.innerHTML = "";
+                    retry.hidden = false;
                     empty.style.display = "";
-                    empty.textContent = "Ошибка загрузки.";
+                    empty.textContent = "Не удалось загрузить проекты.";
                 } finally {
-                    loading.style.display = "none";
+                    if (!controller.signal.aborted) loading.style.display = "none";
                 }
             }
 
+            retry.addEventListener("click", () => loadProjects(searchInput.value));
             function debounceLoad() {
+                request?.abort();
                 const q = (searchInput.value || "").trim();
                 clearTimeout(timer);
                 timer = setTimeout(() => loadProjects(q), 250);
@@ -926,6 +908,7 @@
 
             btnClear.addEventListener("click", () => {
                 setSelectedIds(new Set());
+                form.dispatchEvent(new Event("projects-changed"));
                 renderChips();
                 loadProjects((searchInput.value || "").trim());
             });
@@ -950,7 +933,10 @@
             renderChips();
 
             // если уже выбран проект (edit) — показываем форму сразу
-            if (canOpenRest()) restForm.style.display = "";
+            if (canOpenRest() || form.dataset.bound === "1") {
+                restForm.style.display = "";
+                if (canOpenRest() && form.dataset.bound !== "1") expandProjects(false);
+            }
 
             // стартовая выдача: последние 5 использованных (сервер вернёт 5)
             loadProjects("");
@@ -2075,6 +2061,7 @@
             });
 
             form.addEventListener("submit", function (e) {
+                if (e.defaultPrevented) return;
                 formWasSubmitted = true;
                 refreshAllStates();
                 const errors = activeClientErrors().map(field => ({
@@ -2120,6 +2107,7 @@
             });
         })();
     </script>
+    <script src="{% static 'assets/js/act-workspace.js' %}"></script>
     {% if mode == "create" %}<script src="{% static 'assets/js/act-recovery.js' %}"></script>{% endif %}
 
 {% endblock %}

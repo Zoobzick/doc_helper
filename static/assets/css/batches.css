@@ -1,0 +1,80 @@
+#main :is(.id-batch, .batch-list-page, .pagetitle) { overflow-wrap: anywhere; }
+#main .batch-list-card, #main .batch-list-toolbar, #main .batch-project-card,
+#main .batch-review-project, #main .batch-info-tile, #main .batch-comment-panel {
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: none;
+    background: white;
+}
+#main .batch-list-card { padding: 16px; }
+#main .batch-list-head { flex-wrap: wrap; }
+#main .batch-list-filter, #main .batch-list-reset { border-radius: 6px; font-size: .86rem; }
+#main .batch-list-filter.is-active {
+    background: #e8f1ff;
+    border-color: #9ebce6;
+    color: var(--primary);
+}
+#main .batch-list-progress > div { background: var(--primary); }
+#main .batch-list-title { color: var(--primary); }
+#main .batch-list-search { min-width: 0; }
+#main .batch-hero-card { background: white; margin-bottom: 0; }
+#main .batch-hero-card details[open] summary { margin-bottom: 14px; }
+#main .batch-detail-action-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+#main .batch-detail-action-row > .card { margin: 0; min-width: 0; }
+#main .batch-detail-action-row .card-body { padding: 16px; }
+#main .batch-detail-action-row .card-title { font-size: 1rem; }
+#batch-checks, #generation-feedback, .batch-issue { scroll-margin-top: 80px; }
+#main #batch-checks { margin: 0; }
+.batch-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.batch-stats > div { background: #f3f6fa; padding: 10px 14px; color: var(--muted); border-radius: 6px; }
+.batch-stats strong { display: block; font-size: 1.15rem; color: var(--ink); }
+.batch-issues { margin-top: 14px; }
+.batch-issues summary { font-weight: 600; }
+.batch-issues summary span { margin-right: 10px; }
+.batch-issue { padding: 8px 0; border-top: 1px solid var(--line); margin-top: 7px; }
+.batch-issue > * { display: inline-block; margin-right: 12px; }
+.batch-issue a { color: var(--primary); text-decoration: underline; font-weight: 600; }
+.batch-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin: 12px 0; }
+.batch-tools input[type=search] { flex: 1 1 220px; max-width: 440px; }
+.batch-tools [role=status] { color: var(--muted); }
+.batch-options { max-height: 270px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.batch-options label { display: flex; gap: 10px; padding: 8px; cursor: pointer; }
+.batch-options label:has(:checked) { background: #e8f1ff; }
+.batch-options label:hover { background: #f3f6fa; }
+#main .project-review-table { min-width: 820px; }
+#main .batch-review-summary, #main .batch-project-summary { flex-wrap: wrap; }
+#main .batch-project-summary-main { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 767.98px) {
+    #main .batch-detail-action-row, .batch-stats { grid-template-columns: minmax(0, 1fr); }
+    .batch-stats { gap: 5px; }
+    .batch-stats > div { display: flex; justify-content: space-between; align-items: center; }
+    #main .batch-list-card { padding: 12px; }
+    #main .batch-list-facts { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    #main .batch-project-summary-side, #main .batch-review-actions { flex-wrap: wrap; }
+    #main .id-batch > .row { --bs-gutter-x: 1rem; }
+}
+
+#main .batch-list-title, #main .batch-review-code, #main .project-review-code { font-weight: 600; }
+.batch-state {
+    background: #edf2f8;
+    color: var(--muted);
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: .8rem;
+    font-weight: 600;
+}
+.batch-state-warning { background: #fff0d3; color: #804200; }
+.batch-state-success { background: #e2f5ee; color: #116349; }
+#main .project-review-card { border-radius: 8px; box-shadow: none; }
+#main .wizard-panel input, #main .wizard-panel select { scroll-margin-block: 84px 104px; }
+@media (max-width: 767.98px) {
+    #main .wizard-panel > .row { --bs-gutter-x: 1rem; }
+    #main .wizard-actions-sticky { bottom: 0; }
+    #main .wizard-actions-sticky .text-muted { display: none; }
+    #main .wizard-actions-sticky .card-body { padding-block: 8px !important; }
+    #main .project-review-metrics { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+    #main .project-review-metric { padding: 8px 3px; border-radius: 6px; }
+    #main .project-review-metric-label { font-size: .8rem; }
+    #main .project-review-metric-value { font-size: 1rem; }
+    #main .project-review-hero, #main .project-review-body { padding: 12px; }
+}

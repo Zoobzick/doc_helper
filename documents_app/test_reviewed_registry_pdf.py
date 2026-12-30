@@ -7,9 +7,9 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from acts_app.models import Act
+from acts_app.models import Act, ActAppendixLine, ActAttachment, AttachmentType
 from documents_app.models import (
-    DocumentBatch, DocumentBatchAct, DocumentBatchProject,
+    DocumentBatch, DocumentBatchAct, DocumentBatchActReviewNote, DocumentBatchProject,
     DocumentBatchProjectReviewStatus, GeneratedDocumentType,
 )
 from projects_app.models import Project
@@ -75,6 +75,93 @@ class ReviewedRegistryPdfTests(TestCase):
         self.assertIsNone(self.batch_project.reviewed_at)
         self.assertFalse(self.batch.generated_documents.exists())
         self.assertNotContains(self.client.get(self.master_url), self.pdf_url)
+
+    def test_review_groups_only_start_at_aosr_rows(self):
+        for position, label in enumerate([
+            "Акт отбора контрольных образцов бетона",
+            "Акт освидетельствования скрытых работ из приложения",
+            "Исполнительная схема №2",
+            "Протокол испытаний",
+            "Паспорт качества",
+        ], 1):
+            ActAppendixLine.objects.create(act=self.act, label=label, position=position, sheets_count=1)
+        other = Act.objects.create(number="2", act_date=date(2026, 7, 2), work_name="Работы")
+        DocumentBatchAct.objects.create(batch=self.batch, project=self.project, act=other, order=2, added_by=self.user)
+        url = reverse("documents:id_handover_batch_project_review", args=[self.batch.pk, self.project.pk])
+        response = self.client.get(url)
+        self.assertEqual([row["review_row_label"] for row in response.context["project_review_rows"]], [
+            "АОСР", "Акт отбора", "Акт-приложение", "Схема", "Протокол", "Паспорт", "АОСР",
+        ])
+        self.assertContains(response, '<tbody aria-label="АОСР №', count=2)
+        self.assertContains(response, 'class="project-review-row-act"', count=2)
+
+    def test_certificate_sample_and_approval_registry_have_distinct_styles(self):
+        for pos, (kind, label) in enumerate([
+            (None, "сертификат качества №202566250ы, №202566175ы, арматура 16 А500С"),
+            (AttachmentType.OTHER_QUALITY_DOC, "акт об изготовлении контрольных образцов бетона №353"),
+            (AttachmentType.APPROVALS_REGISTRY, "реестр №П-8.02.09.КЖ16.СТм1.А"),
+            (AttachmentType.CONCRETE_SAMPLES_ACT, "Акт об изготовлении контрольных образцов бетона"),
+            (None, "Реестр №П-8.02.09.КЖ16.СТм1.А"),
+        ], 1):
+            attachment = ActAttachment.objects.create(
+                act=self.act, type=kind, title=label, sheets_count=1,
+            ) if kind else None
+            ActAppendixLine.objects.create(
+                act=self.act, position=pos, source_attachment=attachment, label=label, sheets_count=1,
+            )
+        url = reverse("documents:id_handover_batch_project_review", args=[self.batch.pk, self.project.pk])
+        response = self.client.get(url)
+        rows = response.context["project_review_rows"]
+        self.assertEqual([row["review_row_class"].split("-")[-1] for row in rows], [
+            "act", "certificate", "sample", "approval", "sample", "approval",
+        ])
+        self.assertContains(response, "Акт изготовления образцов", count=2)
+
+    def test_registry_children_use_document_type_before_title(self):
+        registry = ActAttachment.objects.create(
+            act=self.act, type=AttachmentType.DOCS_REGISTRY, sheets_count=1,
+        )
+        ActAppendixLine.objects.create(
+            act=self.act, position=1, source_attachment=registry, label="Реестр", sheets_count=3,
+        )
+        ActAttachment.objects.create(
+            act=self.act, type=AttachmentType.TEST_PROTOCOL, title="Испытание бетона", sheets_count=1,
+        )
+        ActAttachment.objects.create(
+            act=self.act, type=AttachmentType.CONCRETE_SAMPLES_ACT, title="Акт отбора", sheets_count=1,
+        )
+        url = reverse("documents:id_handover_batch_project_review", args=[self.batch.pk, self.project.pk])
+        response = self.client.get(url, HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+        self.assertContains(response, 'class="project-review-row-protocol"')
+        self.assertContains(response, 'class="project-review-row-sample"')
+        self.assertContains(response, 'class="project-review-row-act"', count=1)
+
+    def test_list_tab_counts_keep_search_scope_and_notes_do_not_duplicate_acts(self):
+        item = self.batch.batch_acts.get()
+        for resolved in (False, True, False):
+            DocumentBatchActReviewNote.objects.create(batch_act=item, text="Проверить", is_resolved=resolved)
+        DocumentBatch.objects.create(title="Другой комплект", created_by=self.user)
+        url = reverse("documents:id_handover_batch_list")
+        response = self.client.get(url, {"q": "REVIEW-", "status": "needs_review"})
+        batch = response.context["batches"][0]
+        self.assertEqual((batch.acts_count, batch.open_notes_count), (1, 2))
+        response = self.client.get(url, {"q": "REVIEW-", "status": "generated"})
+        self.assertEqual(response.context["total_count"], 0)
+        self.assertEqual(response.context["status_filters"][0]["count"], 1)
+
+    def test_detail_separates_missing_files_from_review_warnings(self):
+        self.mark_reviewed()
+        DocumentBatchActReviewNote.objects.create(batch_act=self.batch.batch_acts.get(), text="Сверить")
+        url = reverse("documents:id_handover_batch_detail", args=[self.batch.pk])
+        response = self.client.get(url)
+        checks = response.context["checks"]
+        self.assertEqual(checks["open_notes"], 1)
+        self.assertEqual(checks["complete_pairs"], 1)
+        self.assertEqual(checks["missing"], 1)
+        self.assertFalse(checks["projects"][0]["errors"])
+        self.assertEqual(checks["projects"][1]["errors"], ["Нет XLSX", "Нет PDF"])
+        self.batch.generated_documents.filter(document_type=GeneratedDocumentType.REGISTRY_XLSX).update(is_actual=False)
+        self.assertContains(self.client.get(url), "Устарел XLSX")
 
     def test_one_reviewed_project_out_of_eighteen_keeps_batch_in_review(self):
         for number in range(3, 19):
