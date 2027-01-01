@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
-
 {% block page_assets %}
     {% include "includes/registry_assets.html" %}
+    <link rel="stylesheet" href="{% static 'assets/css/document-upload.css' %}">
 {% endblock %}
 
 {% block content %}
@@ -21,52 +21,27 @@
     {% endblock breadcrumbs %}
 
 
-    <section class="section">
+    <section class="section document-upload">
         <div class="card">
             <div class="card-body">
 
-                <ul class="nav nav-tabs nav-tabs-bordered mt-3" id="createTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="tab-onepdf" data-bs-toggle="tab"
-                                data-bs-target="#pane-onepdf"
-                                type="button" role="tab" aria-controls="pane-onepdf" aria-selected="true">
-                            Один PDF
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-zip" data-bs-toggle="tab" data-bs-target="#pane-zip"
-                                type="button" role="tab" aria-controls="pane-zip" aria-selected="false">
-                            ZIP архив
-                        </button>
-                    </li>
-                </ul>
-
-                <div class="tab-content pt-3" id="createTabsContent">
-
-                    <!-- ========================================================= -->
-                    <!-- TAB: ONE PDF -->
-                    <!-- ========================================================= -->
-                    <div class="tab-pane fade show active" id="pane-onepdf" role="tabpanel"
-                         aria-labelledby="tab-onepdf">
-
+                {% include "includes/registry_file_button.html" with zone_id="projectDropZone" file_type="PDF или ZIP" only %}
+                <input id="project-picker" type="file" accept=".pdf,.zip" hidden>
+                <div id="project-error" class="text-danger small" role="alert"></div>
+                <div>
+                    <div id="pane-onepdf" class="project-upload">
                         <div class="row">
                             <!-- Левая колонка: загрузка + форма -->
                             <div class="col-12 col-lg-6">
                                 <div class="card">
                                     <div class="card-body">
-                                        <h5 class="card-title">Загрузите PDF проекта</h5>
-
-                                        {% include "includes/registry_file_button.html" with zone_id="pdfDropZone" file_type="PDF" only %}
-                                        <input id="pdfInput" type="file" accept="application/pdf"
-                                                   class="d-none">
 
                                         <div id="pdfUploadStatus" class="mt-3"></div>
 
-                                        <hr class="my-4">
+
 
                                         <div id="pdfFormBlock"
                                              class="{% if form.errors %}{% else %}d-none{% endif %}">
-                                            <h5 class="card-title">2) Заполните данные</h5>
 
                                             <form method="post" action="{% url 'projects:project_create_save' %}"
                                                   class="row g-3" id="projectForm">
@@ -80,9 +55,7 @@
                                                     {% if form.full_code.errors %}
                                                         <div class="text-danger small">{{ form.full_code.errors }}</div>{% endif %}
                                                     <div class="form-text">
-                                                        Если такой шифр уже есть — PDF будет добавлен как новая
-                                                        ревизия.
-                                                    </div>
+                                                        Для существующего шифра создадим новую ревизию.</div>
                                                 </div>
 
                                                 <div class="col-12">
@@ -106,14 +79,10 @@
                             <div class="col-12 col-lg-6">
                                 <div class="card">
                                     <div class="card-body">
-                                        <h5 class="card-title">Предпросмотр PDF (1-я страница)</h5>
-
-                                        <div id="pdfPreviewEmpty" class="text-muted">
-                                            Выберите один PDF — здесь появится предпросмотр.
-                                        </div>
+                                        <h5 class="card-title">Предпросмотр</h5>
 
                                         <iframe id="pdfPreviewFrame"
-                                                style="display:none; width:100%; height:70vh; border:1px solid #e5e5e5; border-radius:8px;"></iframe>
+                                                title="Предпросмотр PDF" style="display:none"></iframe>
                                     </div>
                                 </div>
                             </div>
@@ -122,33 +91,16 @@
                     </div>
 
                     <!-- ========================================================= -->
-                    <!-- TAB: ZIP ARCHIVE -->
+                    <!-- ZIP -->
                     <!-- ========================================================= -->
-                    <div class="tab-pane fade" id="pane-zip" role="tabpanel" aria-labelledby="tab-zip">
-
+                    <div id="pane-zip" class="project-upload" hidden>
                         <div class="row">
                             <!-- Левая: загрузка архива -->
                             <div class="col-12 col-lg-6">
                                 <div class="card">
                                     <div class="card-body">
-                                        <h5 class="card-title">Загрузить ZIP архив</h5>
 
-                                        {% include "includes/registry_file_button.html" with zone_id="zipDropZone" file_type="ZIP" only %}
-                                        <input id="zipInput" type="file" accept=".zip,application/zip"
-                                                   class="d-none">
-
-                                        <div class="mt-3">
-                                            <div class="small text-muted">
-                                                Что произойдёт:
-                                                <ul class="mb-0">
-                                                    <li>Архив распакуется на сервере (PDF могут быть в папках)</li>
-                                                    <li>Файлы с тем же sha256 будут пропущены</li>
-                                                    <li>Остальные попадут в БД</li>
-                                                    <li>full_code временно берём из имени PDF</li>
-                                                    <li>Если такой full_code уже есть — будет новая ревизия</li>
-                                                </ul>
-                                            </div>
-                                        </div>
+                                        <p class="form-text mt-2">Шифр берём из имени PDF. Для существующего шифра создаём ревизию. Одинаковые файлы пропускаем.</p>
 
                                         <div id="zipUploadStatus" class="mt-3"></div>
 
@@ -165,7 +117,7 @@
                                             </div>
                                         </div>
 
-                                        <div class="mt-3 d-flex gap-2">
+                                        <div class="upload-actions mt-3 d-flex flex-wrap gap-2">
                                             <button id="zipBtnUpload" class="btn btn-primary" disabled>
                                                 <i class="bi bi-upload me-1"></i> Загрузить архив
                                             </button>
@@ -184,16 +136,14 @@
                                     <div class="card-body">
                                         <h5 class="card-title">Результат импорта</h5>
 
-                                        <div id="zipResultSummary" class="text-muted">
-                                            Здесь появится отчёт после обработки архива.
-                                        </div>
+                                        <div id="zipResultSummary" class="text-muted"></div>
 
                                         <div id="zipResultTableWrap" class="table-responsive mt-3 d-none">
                                             <table class="table table-bordered table-striped align-middle">
                                                 <thead>
                                                 <tr>
                                                     <th>Файл</th>
-                                                    <th>Проект (full_code)</th>
+                                                    <th>Шифр проекта</th>
                                                     <th class="text-center">Ревизия</th>
                                                     <th class="text-center">Статус</th>
                                                 </tr>
@@ -220,6 +170,7 @@
 
 
 {% block extra_js %}
+    <script src="{% static 'assets/js/document-picker.js' %}"></script>
     <script>
         (function () {
             // =========================================================
@@ -233,18 +184,6 @@
             }
 
             const csrftoken = getCookie('csrftoken'); // (csrftoken) CSRF-токен для POST
-
-            function bindDnD(dropEl) { // (dropEl) DOM-элемент dropzone
-                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
-                    dropEl.addEventListener(evt, e => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                    }, false);
-                });
-                dropEl.addEventListener('dragover', () => dropEl.classList.add('bg-light'));
-                dropEl.addEventListener('dragleave', () => dropEl.classList.remove('bg-light'));
-                dropEl.addEventListener('drop', () => dropEl.classList.remove('bg-light'));
-            }
 
             async function safeJson(resp) { // (resp) Response
                 const ct = (resp.headers.get("content-type") || ""); // (ct) content-type
@@ -268,18 +207,21 @@
             }
 
             // =========================================================
-            // TAB: ONE PDF
+            // PDF
             // =========================================================
             const pdfUploadUrl = "{% url 'projects:project_upload_temp' %}"; // (pdfUploadUrl) endpoint временной загрузки PDF
 
-            const pdfDropZone = document.getElementById('pdfDropZone'); // (pdfDropZone) зона DnD PDF
-            const pdfInput = document.getElementById('pdfInput'); // (pdfInput) input файла PDF
             const pdfUploadStatus = document.getElementById('pdfUploadStatus'); // (pdfUploadStatus) блок статуса PDF
             const pdfFormBlock = document.getElementById('pdfFormBlock'); // (pdfFormBlock) блок формы после загрузки
 
             const frame = document.getElementById("pdfPreviewFrame"); // (frame) iframe превью
-            const empty = document.getElementById("pdfPreviewEmpty"); // (empty) заглушка превью
             let currentObjectUrl = null; // (currentObjectUrl) blob-url текущего файла
+
+            function escapeText(value) {
+                const element = document.createElement("span");
+                element.textContent = value;
+                return element.innerHTML;
+            }
 
             function pdfSetStatus(html) { // (html) html статуса
                 pdfUploadStatus.innerHTML = html || '';
@@ -291,21 +233,18 @@
                     currentObjectUrl = null;
                 }
                 if (!file) {
+                    frame.removeAttribute("src");
                     frame.style.display = "none";
-                    empty.style.display = "block";
-                    empty.textContent = "Выберите один PDF — здесь появится предпросмотр.";
                     return;
                 }
                 const isPdf = (file.type === "application/pdf") || (file.name || "").toLowerCase().endsWith(".pdf"); // (isPdf) проверка pdf
                 if (!isPdf) {
+                    frame.removeAttribute("src");
                     frame.style.display = "none";
-                    empty.style.display = "block";
-                    empty.textContent = "Выберите PDF файл.";
                     return;
                 }
                 currentObjectUrl = URL.createObjectURL(file);
                 frame.src = currentObjectUrl + "#page=1";
-                empty.style.display = "none";
                 frame.style.display = "block";
             }
 
@@ -336,56 +275,33 @@
 
                 // ✅ сообщение при дубле sha256 (409)
                 if (resp.status === 409 || (data && data.status === "duplicate")) {
-                    const sha = (data && data.sha256) ? data.sha256 : '';
                     const proj = (data && data.existing_project) ? data.existing_project : '';
                     const rev = (data && data.existing_revision) ? data.existing_revision : '';
 
                     const uploadIdInput = document.getElementById('id_upload_id'); // (uploadIdInput) скрытое поле upload_id
                     if (uploadIdInput) uploadIdInput.value = "";
 
-                    pdfInput.value = "";
 
-                    pdfSetStatus(`
-        <div class="alert alert-warning py-2">
-          <div class="fw-semibold">Этот PDF уже есть в системе</div>
-          <div class="small text-muted">
-            Файл совпал по SHA256, поэтому мы не создаём новую ревизию и не добавляем его повторно.
-            ${proj ? `<br>Проект: <strong>${proj}</strong>${rev ? `, ревизия <strong>${rev}</strong>` : ""}` : ""}
-            ${sha ? `<br>SHA256: <code>${sha}</code>` : ""}
-          </div>
-          <div class="small mt-2">Можете сразу перетащить другой PDF.</div>
-        </div>
-      `);
+                    pdfSetStatus('<div class="alert alert-warning py-2"></div>');
+                    pdfUploadStatus.firstElementChild.textContent = "Этот PDF уже загружен" +
+                        (proj ? " в проект " + proj : "") + (rev ? ", ревизия " + rev : "") + ".";
                     return;
                 }
 
                 if (!data || data.ok !== true) {
-                    pdfSetStatus(`<div class="alert alert-danger py-2">${(data && (data.error || data.message)) || 'Ошибка загрузки'}</div>`);
+                    pdfSetStatus(`<div class="alert alert-danger py-2">${escapeText((data && (data.error || data.message)) || 'Ошибка загрузки')}</div>`);
                     return;
                 }
 
-                pdfSetStatus(`<div class="alert alert-success py-2">Файл загружен: <strong>${data.filename || file.name}</strong></div>`);
+                pdfSetStatus(`<div class="alert alert-success py-2">Файл загружен: <strong>${escapeText(data.filename || file.name)}</strong></div>`);
                 pdfFormBlock.classList.remove('d-none');
 
                 const uploadIdInput = document.getElementById('id_upload_id');
                 if (uploadIdInput) uploadIdInput.value = data.upload_id || '';
             }
 
-            bindDnD(pdfDropZone);
-            pdfDropZone.addEventListener('drop', (e) => {
-                const f = e.dataTransfer.files && e.dataTransfer.files[0]; // (f) файл из dnd
-                handlePdfFile(f);
-            });
-            pdfDropZone.addEventListener('click', () => pdfInput.click());
-            pdfInput.addEventListener('change', e => handlePdfFile(e.target.files[0]));
-
-            // =========================================================
-            // TAB: ZIP
-            // =========================================================
             const zipUploadUrl = "{% url 'projects:project_upload_archive' %}"; // (zipUploadUrl) endpoint загрузки архива
 
-            const zipDropZone = document.getElementById("zipDropZone"); // (zipDropZone) зона DnD ZIP
-            const zipInput = document.getElementById("zipInput"); // (zipInput) input ZIP
             const zipBtnUpload = document.getElementById("zipBtnUpload"); // (zipBtnUpload) кнопка "Загрузить"
             const zipBtnReset = document.getElementById("zipBtnReset"); // (zipBtnReset) кнопка "Сбросить"
             const zipUploadStatus = document.getElementById("zipUploadStatus"); // (zipUploadStatus) блок статуса
@@ -429,14 +345,14 @@
 
             function zipReset() {
                 zipSelected = null;
-                zipInput.value = "";
+
                 zipSetStatus("");
                 zipSetButtons(false);
 
                 if (zipProgressWrap) zipProgressWrap.classList.add("d-none");
                 setZipProgress(0, 0);
 
-                zipResultSummary.textContent = "Здесь появится отчёт после обработки архива.";
+                zipResultSummary.textContent = "";
                 zipResultTableWrap.classList.add("d-none");
                 zipResultTbody.innerHTML = "";
             }
@@ -459,14 +375,14 @@
                 }
                 zipSelected = file;
                 zipSetButtons(true);
-                zipSetStatus(`<div class="alert alert-info py-2">Выбран архив: <strong>${file.name}</strong></div>`);
+                zipSetStatus(`<div class="alert alert-info py-2">Выбран архив: <strong>${escapeText(file.name)}</strong></div>`);
             }
 
             function zipBadge(status) { // (status) статус файла от backend
                 if (status === "created") return `<span class="badge bg-success">Добавлено</span>`;
-                if (status === "duplicate") return `<span class="badge bg-secondary">Дубликат sha256</span>`;
+                if (status === "duplicate") return `<span class="badge bg-secondary">Дубликат</span>`;
                 if (status === "error") return `<span class="badge bg-danger">Ошибка</span>`;
-                return `<span class="badge bg-light text-dark">${status || "—"}</span>`;
+                return `<span class="badge bg-light text-dark">${escapeText(status || "—")}</span>`;
             }
 
             function zipRender(results) { // (results) массив результатов
@@ -481,9 +397,9 @@
 
                     const tr = document.createElement("tr"); // (tr) строка таблицы
                     tr.innerHTML = `
-        <td style="word-break:break-word;">${r.file || "—"}</td>
-        <td style="word-break:break-word;">${r.project || "—"}</td>
-        <td class="text-center">${r.revision || "—"}</td>
+        <td style="word-break:break-word;">${escapeText(r.file || "—")}</td>
+        <td style="word-break:break-word;">${escapeText(r.project || "—")}</td>
+        <td class="text-center">${escapeText(r.revision || "—")}</td>
         <td class="text-center">${zipBadge(st)}</td>
       `;
                     zipResultTbody.appendChild(tr);
@@ -493,7 +409,7 @@
       <div class="alert alert-primary py-2 mb-0">
         Обработано: <strong>${(results || []).length}</strong> |
         Добавлено: <strong>${created}</strong> |
-        Дубликаты sha256: <strong>${duplicate}</strong> |
+        Дубликаты: <strong>${duplicate}</strong> |
         Ошибки: <strong>${error}</strong>
       </div>
     `;
@@ -501,14 +417,39 @@
                 zipResultTableWrap.classList.toggle("d-none", !(results && results.length));
             }
 
-            bindDnD(zipDropZone);
-            zipDropZone.addEventListener("drop", (e) => {
-                const f = e.dataTransfer.files && e.dataTransfer.files[0]; // (f) файл из dnd
-                zipPick(f);
+            const drop = document.getElementById("projectDropZone");
+            const pdfPane = document.getElementById("pane-onepdf");
+            const zipPane = document.getElementById("pane-zip");
+            const error = document.getElementById("project-error");
+            bindDocumentPicker(drop, document.getElementById("project-picker"), async files => {
+                if (files.length !== 1 || !/\.(pdf|zip)$/i.test(files[0].name) || !files[0].size) {
+                    error.textContent = "Выберите один PDF или ZIP с проектами.";
+                    return;
+                }
+                const file = files[0];
+                const archive = /\.zip$/i.test(file.name);
+                if (!pdfPane.hidden && !pdfFormBlock.classList.contains("d-none") &&
+                    !confirm("Заменить файл и сбросить несохранённые данные проекта?")) return;
+                error.textContent = "";
+                zipReset();
+                pdfPane.hidden = archive;
+                zipPane.hidden = !archive;
+                const project = document.getElementById("projectForm");
+                for (const field of project.querySelectorAll("input:not([name=csrfmiddlewaretoken]), textarea")) {
+                    field.value = "";
+                }
+                pdfFormBlock.classList.add("d-none");
+                showPdfPreview(null);
+                if (archive) return zipPick(file);
+                drop.disabled = true;
+                try { await handlePdfFile(file); }
+                catch { pdfSetStatus("Не удалось загрузить PDF. Проверьте соединение."); }
+                finally { drop.disabled = false; }
             });
-            zipDropZone.addEventListener("click", () => zipInput.click());
-            zipInput.addEventListener("change", (e) => zipPick(e.target.files[0]));
-            zipBtnReset.addEventListener("click", zipReset);
+            zipBtnReset.addEventListener("click", () => {
+                zipReset();
+                zipPane.hidden = true;
+            });
 
             // ✅ ВАЖНО: для прогресса заменили fetch -> XMLHttpRequest
             zipBtnUpload.addEventListener("click", function (e) {
@@ -564,15 +505,15 @@
 
                         const data = parsed.data; // (data) JSON от backend
                         if (!data || data.ok !== true) {
-                            zipSetStatus(`<div class="alert alert-danger py-2">Ошибка: ${(data && (data.error || data.message)) || "Ошибка обработки архива"}</div>`);
+                            zipSetStatus(`<div class="alert alert-danger py-2">Ошибка: ${escapeText((data && (data.error || data.message)) || "Ошибка обработки архива")}</div>`);
                             zipBtnUpload.disabled = false;
                             zipBtnReset.disabled = false;
                             return;
                         }
 
-                        zipSetStatus(`<div class="alert alert-success py-2">Готово. Обработано файлов: <strong>${data.processed}</strong></div>`);
+                        zipSetStatus(`<div class="alert alert-success py-2">Готово. Обработано файлов: <strong>${escapeText(data.processed)}</strong></div>`);
                         zipRender(data.results || []);
-                        zipBtnUpload.disabled = false;
+                        zipBtnUpload.disabled = true;
                         zipBtnReset.disabled = false;
                         return;
                     }
@@ -583,11 +524,14 @@
                 };
 
                 xhr.onerror = function () {
+                    zipHideProgress();
                     zipSetStatus(`<div class="alert alert-danger py-2">Ошибка сети</div>`);
                     zipBtnUpload.disabled = false;
                     zipBtnReset.disabled = false;
                 };
 
+                drop.disabled = true;
+                xhr.onloadend = () => { drop.disabled = false; };
                 xhr.send(fd);
             });
 

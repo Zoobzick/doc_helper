@@ -7,6 +7,7 @@
 
 {% block page_assets %}
     {% include "includes/datatables_assets.html" %}
+    {% include "includes/registry_assets.html" %}
 {% endblock %}
 
 {% block content %}
@@ -75,9 +76,7 @@
                                 <button type="submit" class="btn btn-primary btn-sm">В новый АОСР</button>
                             </form>
                         {% endif %}
-                        <p id="passportCopyStatus" class="text-muted mb-2" role="status" aria-live="polite">
-                            Нажмите на текст для копирования поля или на пустое место для копирования строки.
-                        </p>
+                        <p id="passportCopyStatus" class="text-muted mb-2" role="status" aria-live="polite"></p>
                         <div class="table-responsive">
                             <table id="passportsTable"
                                    class="table table-hover align-middle w-100">
@@ -298,7 +297,7 @@
 
                 try {
                     await copyText(text);
-                    copyStatus.textContent = field ? `Скопировано: ${text}` : `Строка скопирована: ${text}`;
+                    copyStatus.textContent = field ? "Поле скопировано" : "Строка скопирована";
                 } catch (error) {
                     copyStatus.textContent = "Не удалось скопировать текст. Попробуйте ещё раз.";
                 }

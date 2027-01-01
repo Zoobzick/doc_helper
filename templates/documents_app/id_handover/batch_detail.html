@@ -253,14 +253,14 @@
                                           class="d-grid gap-2 js-batch-attachment-form">
                                         {% csrf_token %}
                                         {{ stamped_letter_upload_form.attachment_type }}
-                                        <div class="batch-attachment-dropzone" role="button" tabindex="0">
+                                        <div class="registry-upload batch-attachment-dropzone" role="button" tabindex="0">
                                             <div class="batch-attachment-dropzone-icon">
                                                 <i class="bi bi-cloud-arrow-up"></i>
                                             </div>
                                             <div>
-                                                <div class="batch-attachment-dropzone-title">Перетащите PDF сюда</div>
-                                                <div class="batch-attachment-dropzone-hint js-batch-attachment-file-name">
-                                                    или нажмите, чтобы выбрать файл
+                                                <div class="fw-semibold">Выбрать PDF</div>
+                                                <div class="text-muted small js-batch-attachment-file-name">
+                                                    или перетащите файл сюда
                                                 </div>
                                             </div>
                                             {{ stamped_letter_upload_form.file }}
@@ -315,14 +315,14 @@
                                           class="d-grid gap-2 js-batch-attachment-form">
                                         {% csrf_token %}
                                         {{ marksurvey_upload_form.attachment_type }}
-                                        <div class="batch-attachment-dropzone" role="button" tabindex="0">
+                                        <div class="registry-upload batch-attachment-dropzone" role="button" tabindex="0">
                                             <div class="batch-attachment-dropzone-icon">
                                                 <i class="bi bi-cloud-arrow-up"></i>
                                             </div>
                                             <div>
-                                                <div class="batch-attachment-dropzone-title">Перетащите PDF сюда</div>
-                                                <div class="batch-attachment-dropzone-hint js-batch-attachment-file-name">
-                                                    или нажмите, чтобы выбрать файл
+                                                <div class="fw-semibold">Выбрать PDF</div>
+                                                <div class="text-muted small js-batch-attachment-file-name">
+                                                    или перетащите файл сюда
                                                 </div>
                                             </div>
                                             {{ marksurvey_upload_form.file }}
@@ -812,27 +812,9 @@
 
         .batch-attachment-dropzone {
             position: relative;
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            min-height: 64px;
-            padding: 0.65rem 0.75rem;
-            border: 1.5px dashed #9eb6d8;
-            border-radius: 0.8rem;
-            background: #f8fbff;
-            color: #244b84;
+            text-align: center;
             cursor: pointer;
-            transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
         }
-
-        .batch-attachment-dropzone:hover,
-        .batch-attachment-dropzone:focus-within,
-        .batch-attachment-dropzone.is-drag-over {
-            border-color: #0d6efd;
-            background: #eef6ff;
-            box-shadow: 0 0 0 0.18rem rgba(13, 110, 253, 0.08);
-        }
-
         .batch-attachment-dropzone input[type="file"] {
             position: absolute;
             inset: 0;
@@ -840,31 +822,6 @@
             height: 100%;
             opacity: 0;
             cursor: pointer;
-        }
-
-        .batch-attachment-dropzone-icon {
-            flex: 0 0 auto;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
-            background: #e7f0ff;
-            color: #0d6efd;
-            font-size: 1.35rem;
-        }
-
-        .batch-attachment-dropzone-title {
-            font-weight: 700;
-            color: #173b78;
-        }
-
-        .batch-attachment-dropzone-hint {
-            margin-top: 0.2rem;
-            color: #667085;
-            font-size: 0.88rem;
-            overflow-wrap: anywhere;
         }
 
         #scan-dropzone {

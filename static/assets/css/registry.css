@@ -170,4 +170,4 @@
     overflow-wrap: anywhere;
 }
 .registry-upload .bi { font-size: 1.4rem; }
-.registry-upload:is(:hover, :focus-visible, .bg-light) { border-color: var(--primary); background: #e8f1ff; }
+.registry-upload:is(:hover, :focus-visible, :focus-within, .is-drag-over, .bg-light) { border-color: var(--primary); background: #e8f1ff; }

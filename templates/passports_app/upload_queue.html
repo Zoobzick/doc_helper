@@ -1,0 +1,27 @@
+<div id="passport-queue" data-url="{% url 'passports:passport_queue_item' %}">
+    <div id="queue-content" hidden>
+        <div class="d-flex align-items-center flex-wrap gap-2 my-3">
+            <button type="button" class="btn btn-primary" id="queue-start">Загрузить</button>
+            <button type="button" class="btn btn-outline-secondary" id="queue-stop" hidden>Остановить очередь</button>
+            <button type="button" class="btn btn-outline-primary" id="queue-retry" hidden>Повторить ошибки</button>
+            <button type="button" class="btn btn-link text-secondary" id="queue-clear">Очистить список</button>
+        </div>
+        <div id="queue-summary" class="small">
+            <span id="queue-bytes"></span> · <span id="queue-stats" role="status"></span>
+        </div>
+        <progress class="w-100" id="queue-progress" aria-label="Передача файлов" style="height: 12px"></progress>
+        <ul class="list-unstyled" id="queue-rows"></ul>
+    </div>
+    <template id="queue-row">
+        <li class="border-bottom py-3 d-flex flex-wrap gap-2 align-items-center">
+            <div class="flex-grow-1 text-break" style="flex-basis: 18rem; min-width: 0">
+                <strong></strong>
+                <div class="small text-muted"></div>
+                <progress hidden class="w-100" max="100" style="height: 10px"></progress>
+            </div>
+            <span class="small"></span>
+            <a class="btn btn-sm btn-outline-primary" hidden target="_blank" rel="noopener">Открыть</a>
+            <button type="button" class="btn btn-sm btn-outline-secondary"></button>
+        </li>
+    </template>
+</div>

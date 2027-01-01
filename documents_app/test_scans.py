@@ -138,6 +138,9 @@ class BatchScanTests(TestCase):
             "batch": self.batch, "user": self.user, "perms": PermWrapper(self.user),
         })
         self.assertIn("Загрузить скан ИД", html)
+        self.assertIn("multiple", html)
+        self.assertIn('id="scan-queue"', html)
+        self.assertIn("Повторить ошибки", html)
         self.assertIn("&lt;скан&gt;.zip", html)
         self.assertIn(reverse("documents:batch_scan_download", args=[self.batch.pk, scan.pk]), html)
 

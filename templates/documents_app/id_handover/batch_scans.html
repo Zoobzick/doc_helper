@@ -1,22 +1,27 @@
 {% load static %}
 <section id="batch-scans" data-start-url="{% url 'documents:batch_scan_start' batch.id %}">
     <h5 class="card-title">Сканы ИД</h5>
-    <p class="text-muted small">PDF и архивы ZIP, 7Z, RAR, TAR, GZ — до 5 ГБ на файл.</p>
     {% if perms.documents_app.change_documentbatch %}
         <form id="scan-upload-form">
             {% csrf_token %}
-            <label id="scan-dropzone" for="scan-file" class="batch-attachment-dropzone">
+            <label id="scan-dropzone" for="scan-file" class="registry-upload batch-attachment-dropzone">
                 <span class="batch-attachment-dropzone-icon" aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i></span>
                 <span>
-                    <span class="batch-attachment-dropzone-title d-block">Перетащите скан сюда</span>
-                    <span id="scan-file-name" class="batch-attachment-dropzone-hint d-block" aria-live="polite">или нажмите, чтобы выбрать файл</span>
+                    <span class="fw-semibold d-block">Выберите или перетащите сканы</span>
+                    <span class="text-muted small d-block">PDF, ZIP, 7Z, RAR, TAR, GZ · до 5 ГиБ на файл</span>
                 </span>
-                <input id="scan-file" type="file" accept=".pdf,.zip,.7z,.rar,.tar,.gz" aria-label="Файл со сканами ИД" required>
+                <input id="scan-file" type="file" accept=".pdf,.zip,.7z,.rar,.tar,.gz" aria-label="Сканы ИД" multiple>
             </label>
-            <button type="submit" class="btn btn-outline-primary">Загрузить скан ИД</button>
-            <button type="button" id="scan-cancel" class="btn btn-outline-secondary" hidden>Отменить</button>
-            <div id="scan-progress-wrap" class="mt-3" hidden>
-                <progress id="scan-progress" class="w-100" value="0" max="100" aria-label="Прогресс загрузки"></progress>
+            <div id="scan-progress-wrap" class="mt-2" hidden>
+                <div id="scan-summary" class="small"></div>
+                <progress id="scan-progress" class="w-100" value="0" max="100" aria-label="Передача файлов"></progress>
+                <ul id="scan-queue" class="list-unstyled mb-2"></ul>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="submit" id="scan-start" class="btn btn-primary">Загрузить скан ИД</button>
+                    <button type="button" id="scan-retry" class="btn btn-outline-primary" hidden>Повторить ошибки</button>
+                    <button type="button" id="scan-cancel" class="btn btn-outline-secondary" hidden>Остановить очередь</button>
+                    <button type="button" id="scan-clear" class="btn btn-link btn-sm" hidden>Очистить список</button>
+                </div>
             </div>
         </form>
     {% endif %}
@@ -38,7 +43,7 @@
                 {% endif %}
             </div>
         {% empty %}
-            <div class="text-muted">Сканы пока не загружены.</div>
+            <div id="scan-empty" class="text-muted">Сканы пока не загружены.</div>
         {% endfor %}
     </div>
 </section>

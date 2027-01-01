@@ -5,6 +5,7 @@ from math import ceil
 from pathlib import Path
 
 from django.core.files.uploadedfile import UploadedFile
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from PyPDF2 import PdfReader
 
@@ -59,6 +60,20 @@ def get_physical_sheets_for_pdf_path(pdf_path: Path) -> int:
 
 
 @transaction.atomic
+def import_queued_passport(*, uploaded_file, user, upload_id):
+    # A cancelled request can still commit. Serialize retries for this uploader
+    # before checking the per-row identifier, including across Gunicorn workers.
+    get_user_model().objects.select_for_update().only("pk").get(pk=user.pk)
+    previous = Passport.objects.filter(uploaded_by=user, parsed_meta__upload_id=upload_id).first()
+    if previous:
+        if (previous.parsed_meta.get("original_filename") != uploaded_file.name or
+                previous.parsed_meta.get("upload_size") != uploaded_file.size):
+            raise ValueError("Идентификатор загрузки уже использован для другого файла.")
+        return previous
+    return import_single_passport_file(uploaded_file=uploaded_file, user=user, upload_id=upload_id)
+
+
+@transaction.atomic
 def import_single_passport_file(
     *,
     uploaded_file: UploadedFile,
@@ -68,6 +83,7 @@ def import_single_passport_file(
     document_number: str | None = None,
     document_date=None,  # date | None
     document_date_text: str = "",
+    upload_id: str | None = None,
 ) -> Passport:
     """
     Импорт одного файла (веб-вариант):
@@ -135,6 +151,8 @@ def import_single_passport_file(
         "document_date_text": document_date_text,
         "original_filename": original_filename,
     }
+    if upload_id:
+        meta.update(upload_id=upload_id, upload_size=uploaded_file.size)
     if not parsed:
         meta["reason"] = "pattern_mismatch"
 

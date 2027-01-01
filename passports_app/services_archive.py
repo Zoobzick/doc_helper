@@ -10,7 +10,7 @@ from pathlib import Path
 from django.core.files import File
 from django.core.files.uploadedfile import UploadedFile
 
-from .services import ALLOWED_EXTS, import_single_passport_file
+from .services import ALLOWED_EXTS, import_queued_passport, import_single_passport_file
 
 
 @dataclass(frozen=True)
@@ -69,7 +69,7 @@ def _ext(filename: str) -> str:
     return os.path.splitext(filename)[1].lower().lstrip(".")
 
 
-def import_passports_from_zip(*, archive_file: UploadedFile, user) -> tuple[dict, list[ArchiveItemResult]]:
+def import_passports_from_zip(*, archive_file: UploadedFile, user, upload_id=None) -> tuple[dict, list[ArchiveItemResult]]:
     """
     Импорт из ZIP:
     - читаем архив
@@ -90,7 +90,7 @@ def import_passports_from_zip(*, archive_file: UploadedFile, user) -> tuple[dict
             raise ValueError("Файл не является корректным ZIP архивом")
 
         with zf:
-            for info in zf.infolist():
+            for index, info in enumerate(zf.infolist()):
                 # 1) сначала нормализуем имя из ZIP (иначе кракозябры уже тут)
                 normalized_name = _normalize_zip_filename(info)
 
@@ -134,7 +134,13 @@ def import_passports_from_zip(*, archive_file: UploadedFile, user) -> tuple[dict
                     with out_path.open("rb") as fp:
                         # ВАЖНО: имя передаём уже нормальное (basename от safe_name)
                         django_file = File(fp, name=os.path.basename(safe_name))
-                        passport = import_single_passport_file(uploaded_file=django_file, user=user)
+                        if upload_id:
+                            # The same queue row can be retried after a partial import.
+                            passport = import_queued_passport(
+                                uploaded_file=django_file, user=user, upload_id=f"{upload_id}:{index}",
+                            )
+                        else:
+                            passport = import_single_passport_file(uploaded_file=django_file, user=user)
 
                     if passport.needs_review:
                         stats["needs_review"] += 1

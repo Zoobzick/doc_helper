@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+    <link rel="stylesheet" href="{% static 'assets/css/document-upload.css' %}">
+{% endblock %}
 
 {% block content %}
 
@@ -13,339 +17,117 @@
         </nav>
     </div>
 
-    <section class="section">
+    <section class="section document-upload">
         <div class="card">
             <div class="card-body">
 
-                <!-- Tabs как в projects_create -->
-                <ul class="nav nav-tabs nav-tabs-bordered mt-3" id="createTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="tab-onefile" data-bs-toggle="tab"
-                                data-bs-target="#pane-onefile"
-                                type="button" role="tab" aria-controls="pane-onefile" aria-selected="true">
-                            Один файл
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-zip" data-bs-toggle="tab" data-bs-target="#pane-zip"
-                                type="button" role="tab" aria-controls="pane-zip" aria-selected="false">
-                            ZIP архив
-                        </button>
-                    </li>
-                </ul>
+                {% include "includes/registry_file_button.html" with zone_id="passportDropZone" file_type="файлы" multiple=True only %}
+                <input id="passport-picker" type="file" multiple hidden accept=".pdf,.psd,.xlsx,.docx,.zip">
+                <p class="form-text mt-2">PDF, PSD, XLSX, DOCX или ZIP · Можно выбрать несколько файлов.</p>
+                <details class="small text-muted">
+                    <summary>Как заполнить реквизиты из имени файла?</summary>
+                    Назовите файл по образцу «Труба 45х3 (Паспорт №125 от 15.07.2026).pdf».
+                    Документы без реквизитов можно уточнить после загрузки.
+                </details>
+                <div id="uploadStatus" role="status"></div>
+                {% if form.file.errors %}<div role="alert" class="text-danger small">{{ form.file.errors }}</div>{% endif %}
+                {% include "passports_app/upload_queue.html" %}
+                <div class="row">
+                    <div class="col-12 col-lg-6">
+                        <form method="post" enctype="multipart/form-data" id="passportForm">
+                            {% csrf_token %}
 
-                <div class="tab-content pt-3" id="createTabsContent">
+                            <div class="d-none">
+                                {{ form.file }}
+                            </div>
 
-                    <!-- ========================================================= -->
-                    <!-- TAB: ONE FILE -->
-                    <!-- ========================================================= -->
-                    <div class="tab-pane fade show active" id="pane-onefile" role="tabpanel"
-                         aria-labelledby="tab-onefile">
+                            {{ form.action }}
 
-                        <div class="row">
-                            <!-- Левая колонка -->
-                            <div class="col-12 col-lg-6">
-                                <div class="card">
-                                    <div class="card-body">
+                            <!-- DATALIST ДЛЯ МАТЕРИАЛОВ -->
+                            <datalist id="materialsList">
+                                {% for name in materials %}
+                                    <option value="{{ name }}"></option>
+                                {% endfor %}
+                            </datalist>
 
-                                        <h5 class="card-title">Загрузите файл паспорта</h5>
+                            <!-- Блок полей (только для одиночного файла) -->
+                            <div class="mt-2 text-muted small text-break" id="pickedInfo"></div>
+                            <div id="metaBlock" class="d-none">
+                                <h5 class="card-title mb-2">Реквизиты</h5>
 
-                                        <!-- ✅ DnD зона: 1-в-1 как в project_create (классы + style + структура текста) -->
-                                        <div id="passportDropZone"
-                                             class="border border-2 border-secondary rounded-3 p-5 text-center"
-                                             style="border-style:dashed; user-select:none; cursor:pointer;">
-                                            <div class="fw-semibold">Перетащите сюда файл</div>
-                                            <div class="text-muted small">или кликните, чтобы выбрать</div>
-                                        </div>
+                                <div class="row g-3">
 
-                                        <div id="uploadStatus" role="status" class="mt-3"></div>
-
-                                        {% if form.file.errors %}
-                                            <div id="fileErrors" role="alert" class="text-danger small mt-2">{{ form.file.errors }}</div>
-                                        {% endif %}
-
-                                        <div class="form-text mt-2" id="hintSingle">
-                                            Поддерживаемые форматы: <code>pdf</code>, <code>psd</code>,
-                                            <code>xlsx</code>, <code>docx</code>.<br>
-                                            Имя файла желательно:
-                                            <code>материал (наименование_документа №номер_документа от
-                                                дд.мм.гггг).ext</code>
-                                        </div>
-
-                                        <hr class="my-4">
-
-
-                                        <form method="post" enctype="multipart/form-data" id="passportForm">
-                                            {% csrf_token %}
-
-                                            <div class="d-none">
-                                                {{ form.file }}
-                                            </div>
-
-                                            {{ form.action }}
-
-                                            <!-- DATALIST ДЛЯ МАТЕРИАЛОВ -->
-                                            <datalist id="materialsList">
-                                                {% for name in materials %}
-                                                    <option value="{{ name }}"></option>
-                                                {% endfor %}
-                                            </datalist>
-
-                                            <!-- Блок полей (только для одиночного файла) -->
-                                            <div id="metaBlock" class="d-none">
-                                                <h5 class="card-title mb-2">2) Данные паспорта</h5>
-
-                                                <div class="row g-3">
-
-                                                    <div class="col-12">
-                                                        <label class="form-label" for="{{ form.material.id_for_label }}">{{ form.material.label }}</label>
-                                                        <input type="text" name="material" id="id_material" class="form-control"
-                                                               placeholder="Напр.: Труба 45х3"
-                                                               list="materialsList"
-                                                               value="{{ form.material.value|default_if_none:'' }}">
-                                                    </div>
-
-                                                    <div class="col-12">
-                                                        <label class="form-label" for="{{ form.document_name.id_for_label }}">{{ form.document_name.label }}</label>
-                                                        {{ form.document_name }}
-                                                    </div>
-
-                                                    <div class="col-12">
-                                                        <label class="form-label" for="{{ form.document_number.id_for_label }}">{{ form.document_number.label }}</label>
-                                                        {{ form.document_number }}
-                                                    </div>
-
-                                                    <div class="col-12">
-                                                        <label class="form-label" for="{{ form.document_date.id_for_label }}">{{ form.document_date.label }}</label>
-                                                        {{ form.document_date }}
-                                                    </div>
-                                                    <div class="col-12">
-                                                        <label class="form-label" for="{{ form.document_date_text.id_for_label }}">{{ form.document_date_text.label }}</label>
-                                                        {{ form.document_date_text }}
-                                                        <div class="form-text">Если заполнено, используется вместо полной даты. Полную дату можно оставить пустой.</div>
-                                                        {% if form.document_date_text.errors %}<div class="text-danger small">{{ form.document_date_text.errors }}</div>{% endif %}
-                                                    </div>
-
-                                                </div>
-                                            </div>
-
-                                            <div class="mt-3 d-flex gap-2 flex-wrap">
-                                                <button class="btn btn-success" type="submit" id="btnSave" disabled>
-                                                    <i class="bi bi-check2-circle me-1"></i> Сохранить
-                                                </button>
-
-                                                <button class="btn btn-outline-success" type="submit"
-                                                        id="btnSaveAddMore" disabled>
-                                                    <i class="bi bi-plus-circle me-1"></i> Сохранить и добавить ещё
-                                                </button>
-
-                                                <a class="btn btn-outline-secondary"
-                                                   href="{% url 'passports:passports_list' %}">Назад</a>
-
-                                                <button class="btn btn-outline-secondary" type="button" id="btnReset"
-                                                        disabled>Сбросить
-                                                </button>
-                                            </div>
-
-                                            <div class="mt-2 text-muted small" id="pickedInfo"></div>
-                                        </form>
-
+                                    <div class="col-12">
+                                        <label class="form-label" for="{{ form.material.id_for_label }}">{{ form.material.label }}</label>
+                                        <input type="text" name="material" id="id_material" class="form-control"
+                                               placeholder="Напр.: Труба 45х3"
+                                               list="materialsList"
+                                               value="{{ form.material.value|default_if_none:'' }}">
                                     </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label" for="{{ form.document_name.id_for_label }}">{{ form.document_name.label }}</label>
+                                        {{ form.document_name }}
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label" for="{{ form.document_number.id_for_label }}">{{ form.document_number.label }}</label>
+                                        {{ form.document_number }}
+                                    </div>
+
+                                    <div class="col-12">
+                                        <label class="form-label" for="{{ form.document_date.id_for_label }}">{{ form.document_date.label }}</label>
+                                        {{ form.document_date }}
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="{{ form.document_date_text.id_for_label }}">{{ form.document_date_text.label }}</label>
+                                        {{ form.document_date_text }}
+                                        <div class="form-text">Это поле заменяет полную дату.</div>
+                                        {% if form.document_date_text.errors %}<div class="text-danger small">{{ form.document_date_text.errors }}</div>{% endif %}
+                                    </div>
+
                                 </div>
                             </div>
 
-                            <!-- Правая колонка -->
-                            <div class="col-12 col-lg-6">
-                                <div class="card">
-                                    <div class="card-body">
-                                        <h5 class="card-title">Предпросмотр</h5>
+                            <div class="upload-actions mt-3 d-flex gap-2 flex-wrap">
+                                <button class="btn btn-primary" type="submit" id="btnSave" disabled>
+                                    <i class="bi bi-check2-circle me-1"></i> Сохранить
+                                </button>
 
-                                        <div id="previewEmpty" class="text-muted">
-                                            Выберите файл — здесь появится предпросмотр (PDF).
-                                        </div>
+                                <button class="btn btn-outline-primary" type="submit"
+                                        id="btnSaveAddMore" disabled>
+                                    <i class="bi bi-plus-circle me-1"></i> Сохранить и добавить ещё
+                                </button>
 
-                                        <div id="previewNonPdf" class="d-none">
-                                            <div class="alert alert-info py-2 mb-0">
-                                                Предпросмотр доступен только для файлов формата PDF.
-                                            </div>
-                                        </div>
-
-                                        <iframe id="pdfPreviewFrame"
-                                                style="display:none; width:100%; height:70vh; border:1px solid #e5e5e5; border-radius:8px;"></iframe>
-                                    </div>
-                                </div>
+                                <button class="btn btn-outline-secondary" type="button" id="btnReset"
+                                        disabled>Сбросить
+                                </button>
                             </div>
-                        </div>
 
+
+                        </form>
                     </div>
-
-                    <!-- ========================================================= -->
-                    <!-- TAB: ZIP -->
-                    <!-- ========================================================= -->
-                    <div class="tab-pane fade" id="pane-zip" role="tabpanel" aria-labelledby="tab-zip">
-
-                        <div class="row">
-                            <!-- Левая колонка -->
-                            <div class="col-12 col-lg-6">
-                                <div class="card">
-                                    <div class="card-body">
-
-                                        <h5 class="card-title">Загрузить ZIP архив</h5>
-
-                                        <!-- ✅ DnD зона: 1-в-1 как в project_create -->
-                                        <div id="zipDropZone"
-                                             class="border border-2 border-secondary rounded-3 p-5 text-center"
-                                             style="border-style:dashed; user-select:none; cursor:pointer;">
-                                            <div class="fw-semibold">Перетащите сюда ZIP</div>
-                                            <div class="text-muted small">или кликните, чтобы выбрать</div>
-                                        </div>
-
-                                        <div class="form-text mt-2" id="hintZip">
-                                            Загрузите <code>.zip</code>. Внутри могут быть папки/подпапки. Будут
-                                            импортированы файлы:
-                                            <code>pdf</code>, <code>psd</code>, <code>xlsx</code>, <code>docx</code>.
-                                        </div>
-
-                                        <div id="zipUploadStatus" role="status" class="mt-3"></div>
-                                        <!-- ZIP upload progress -->
-                                        <div id="zipProgressWrap" class="mt-3 d-none">
-                                            <div class="d-flex justify-content-between small text-muted mb-1">
-                                                <span>Загрузка архива…</span>
-                                                <span id="zipProgressPct">0%</span>
-                                            </div>
-                                            <div class="progress">
-                                                <div id="zipProgressBar"
-                                                     class="progress-bar progress-bar-striped progress-bar-animated"
-                                                     style="width:0%"></div>
-                                            </div>
-                                        </div>
-
-
-                                        <div class="mt-3 d-flex gap-2 flex-wrap">
-                                            <input type="file" id="zipFile" accept=".zip,application/zip" hidden>
-                                            <span id="zipFilename" class="text-break"></span>
-                                            <button class="btn btn-success" type="button"
-                                                    id="btnZipImport" disabled>
-                                                <i class="bi bi-upload me-1"></i> Импортировать архив
-                                            </button>
-
-                                            <button class="btn btn-outline-secondary" type="button" id="zipBtnReset"
-                                                    disabled>
-                                                Сбросить
-                                            </button>
-                                        </div>
-
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Правая колонка -->
-                            <div class="col-12 col-lg-6">
-                                <div class="card">
-                                    <div class="card-body" id="zipReport" aria-live="polite">
-                                        <h5 class="card-title">Результат импорта</h5>
-
-                                        {% if zip_stats %}
-                                            <span hidden data-import-complete></span>
-                                            <div class="row g-2 mb-3">
-                                                <div class="col-12 col-lg-3">
-                                                    <div class="alert alert-secondary mb-0">Всего:
-                                                        <strong>{{ zip_stats.total }}</strong></div>
-                                                </div>
-                                                <div class="col-12 col-lg-3">
-                                                    <div class="alert alert-success mb-0">Успешно:
-                                                        <strong>{{ zip_stats.imported }}</strong></div>
-                                                </div>
-                                                <div class="col-12 col-lg-3">
-                                                    <div class="alert alert-warning mb-0">На проверку:
-                                                        <strong>{{ zip_stats.needs_review }}</strong></div>
-                                                </div>
-                                                <div class="col-12 col-lg-3">
-                                                    <div class="alert alert-danger mb-0">Ошибок:
-                                                        <strong>{{ zip_stats.errors }}</strong></div>
-                                                </div>
-                                            </div>
-
-                                            <div class="table-responsive">
-                                                <table class="table table-striped table-bordered align-middle">
-                                                    <thead>
-                                                    <tr>
-                                                        <th>Файл в архиве</th>
-                                                        <th>Статус</th>
-                                                        <th>Сообщение</th>
-                                                        <th class="text-center">Паспорт</th>
-                                                    </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                    {% for r in zip_results %}
-                                                        <tr
-                                                                {% if r.status == "imported" %}class="table-success"{% endif %}
-                                                                {% if r.status == "needs_review" %}class="table-warning"{% endif %}
-                                                                {% if r.status == "error" %}class="table-danger"{% endif %}
-                                                        >
-                                                            <td style="word-break: break-word;">{{ r.rel_path }}</td>
-                                                            <td class="text-nowrap">{{ r.status }}</td>
-                                                            <td style="word-break: break-word;">{{ r.message }}</td>
-                                                            <td class="text-center text-nowrap">
-                                                                {% if r.passport_id %}
-                                                                    <a class="btn btn-sm btn-outline-primary"
-                                                                       href="{% url 'passports:passport_detail' r.passport_id %}">
-                                                                        <i class="bi bi-box-arrow-up-right"></i>
-                                                                    </a>
-                                                                {% else %}
-                                                                    —
-                                                                {% endif %}
-                                                            </td>
-                                                        </tr>
-                                                    {% endfor %}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        {% else %}
-                                            <div class="text-muted">
-                                                Здесь появится отчёт после обработки архива.
-                                            </div>
-                                        {% endif %}
-
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
+                    <div class="col-12 col-lg-6 mt-3" id="passport-preview" hidden>
+                        <div id="previewNonPdf" class="d-none text-muted">Предпросмотр доступен только для PDF.</div>
+                        <iframe id="pdfPreviewFrame" title="Предпросмотр PDF" style="display:none"></iframe>
                     </div>
-
                 </div>
-
+                {% if zip_stats %}
+                    <p>Обработано файлов — {{ zip_stats.total }}</p>
+                    {% for entry in zip_results %}
+                        <div class="text-break">{{ entry.rel_path }} — {{ entry.message }}</div>
+                    {% endfor %}
+                {% endif %}
             </div>
         </div>
     </section>
-
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'assets/js/document-picker.js' %}"></script>
+<script src="{% static 'assets/js/passport-queue.js' %}"></script>
 <script>
   (function () {
-    function bindDnD(dropEl) {
-      ["dragenter", "dragover", "dragleave", "drop"].forEach((evt) => {
-        dropEl.addEventListener(
-          evt,
-          (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          },
-          false
-        );
-      });
-      dropEl.addEventListener("dragover", () => dropEl.classList.add("bg-light"));
-      dropEl.addEventListener("dragleave", () => dropEl.classList.remove("bg-light"));
-      dropEl.addEventListener("drop", () => dropEl.classList.remove("bg-light"));
-    }
-
-    function extOf(name) {
-      const m = (name || "").toLowerCase().match(/\.([a-z0-9]+)$/);
-      return m ? m[1] : "";
-    }
-
     function isPdf(file) {
       const name = file && file.name ? file.name.toLowerCase() : "";
       return (file && file.type === "application/pdf") || name.endsWith(".pdf");
@@ -357,10 +139,6 @@
 
     function setStatus(html) {
       uploadStatus.innerHTML = html || "";
-    }
-
-    function setZipStatus(html) {
-      zipUploadStatus.innerHTML = html || "";
     }
 
     function parseFilename(filename) {
@@ -392,28 +170,17 @@
       return { material, docName, docNumber, iso, dateText, needsReview };
     }
 
-    // tabs
-    const zipInput = document.getElementById("zipFile");
-    const zipName = document.getElementById("zipFilename");
-    let uploading = false;
-    const tabZip = document.getElementById("tab-zip");
-
-    // zones + form
     const dropZone = document.getElementById("passportDropZone");
-    const zipDropZone = document.getElementById("zipDropZone");
-
     const form = document.getElementById("passportForm");
     const fileInput = form.querySelector('input[type="file"]');
+    const queue = initPassportQueue(form, parseFilename, dropZone);
 
     const uploadStatus = document.getElementById("uploadStatus");
-    const zipUploadStatus = document.getElementById("zipUploadStatus");
 
     const metaBlock = document.getElementById("metaBlock");
     const btnSave = document.getElementById("btnSave");
     const btnSaveAddMore = document.getElementById("btnSaveAddMore");
     const btnReset = document.getElementById("btnReset");
-    const btnZipImport = document.getElementById("btnZipImport");
-    const zipBtnReset = document.getElementById("zipBtnReset");
     const pickedInfo = document.getElementById("pickedInfo");
 
     const actionInput = form.querySelector('input[name="action"]');
@@ -426,23 +193,21 @@
 
     // preview
     const frame = document.getElementById("pdfPreviewFrame");
-    const empty = document.getElementById("previewEmpty");
+
     const nonPdfBox = document.getElementById("previewNonPdf");
     let currentObjectUrl = null;
 
-    function isZipTabActive() {
-      return tabZip.classList.contains("active");
-    }
-
+    const preview = document.getElementById("passport-preview");
     function clearPreview() {
+      preview.hidden = true;
       if (currentObjectUrl) {
         URL.revokeObjectURL(currentObjectUrl);
         currentObjectUrl = null;
       }
       frame.style.display = "none";
-      frame.src = "";
+      frame.removeAttribute("src");
       nonPdfBox.classList.add("d-none");
-      empty.style.display = "block";
+
     }
 
     function resetSingle() {
@@ -457,26 +222,18 @@
       }
     }
 
-    function resetZip() {
-      zipInput.value = "";
-      zipName.textContent = "";
-      setZipStatus("");
-      zipProgressWrap.classList.add("d-none");
-      setZipProgress(0, 0);
-      btnZipImport.disabled = zipBtnReset.disabled = true;
-    }
-
     function showPdfPreview(file) {
       clearPreview();
       if (!file) return;
 
+      preview.hidden = false;
       if (isPdf(file)) {
         currentObjectUrl = URL.createObjectURL(file);
         frame.src = currentObjectUrl + "#page=1";
-        empty.style.display = "none";
+
         frame.style.display = "block";
       } else {
-        empty.style.display = "none";
+
         nonPdfBox.classList.remove("d-none");
       }
     }
@@ -511,138 +268,31 @@
       }
     }
 
-    fileInput.accept = ".pdf,.psd,.xlsx,.docx";
-    function bindPicker(zone, input, archive) {
-      const notify = archive ? setZipStatus : setStatus;
-      function choose(files) {
-        if (uploading || !files.length) return;
-        const valid = files.length === 1 && (archive ? ["zip"] : ["pdf", "psd", "xlsx", "docx"])
-          .includes(extOf(files[0].name));
-        if (!valid) {
-          const message = files.length > 1
-            ? "Выберите один файл. Для нескольких паспортов используйте ZIP."
-            : archive ? "Выберите ZIP-архив." : "Допустимы PDF, PSD, XLSX и DOCX.";
-          notify('<div class="alert alert-danger">' + message + ' Выбор не изменён.</div>');
+    bindDocumentPicker(dropZone, document.getElementById("passport-picker"), files => {
+      const single = files.length === 1 && /\.(pdf|psd|xlsx|docx)$/i.test(files[0].name) && files[0].size;
+      if (fileInput.files.length) {
+        if (!confirm("Заменить выбранный паспорт? Несохранённые реквизиты будут сброшены.")) return;
+        resetSingle();
+      }
+      if (!single || queue.hasPending()) {
+        if (!metaBlock.classList.contains("d-none")) {
+          setStatus("Выберите файл для исправленной формы или сбросьте реквизиты.");
           return;
         }
-        const transfer = new DataTransfer();
-        transfer.items.add(files[0]);
-        input.files = transfer.files;
-        if (archive) {
-          zipName.textContent = files[0].name;
-          setZipStatus("");
-          zipProgressWrap.classList.add("d-none");
-          btnZipImport.disabled = zipBtnReset.disabled = false;
-        } else {
-          handlePickedFile(files[0]);
-        }
-      }
-      bindDnD(zone);
-      zone.tabIndex = 0;
-      zone.setAttribute("role", "button");
-      zone.addEventListener("keydown", event => {
-        if (event.key === "Enter" || event.key === " ") {
-          event.preventDefault();
-          zone.click();
-        }
-      });
-      zone.addEventListener("click", () => {
-        if (uploading) return;
-        // Отмена системного диалога не должна сбрасывать предыдущий выбор.
-        const picker = document.createElement("input");
-        picker.type = "file";
-        picker.accept = input.accept;
-        picker.onchange = () => choose(picker.files);
-        picker.click();
-      });
-      zone.addEventListener("drop", event => choose(event.dataTransfer.files));
-    }
-    bindPicker(dropZone, fileInput, false);
-    bindPicker(zipDropZone, zipInput, true);
-    btnReset.addEventListener("click", resetSingle);
-    zipBtnReset.addEventListener("click", resetZip);
-    form.addEventListener("submit", event => {
-      if (uploading || isZipTabActive() || !fileInput.files.length ||
-          (zipInput.files.length && !confirm("Архив не импортирован. Сохранить паспорт и покинуть страницу?"))) {
-        event.preventDefault();
+        setStatus("");
+        queue.enqueue(files);
         return;
       }
-      actionInput.value = event.submitter === btnSaveAddMore ? "save_add_more" : "save";
+      queue.clear();
+      const transfer = new DataTransfer();
+      transfer.items.add(files[0]);
+      fileInput.files = transfer.files;
+      handlePickedFile(files[0]);
     });
-
-    /* ================= ZIP UPLOAD WITH PROGRESS + STATUS ================= */
-
-    const zipProgressWrap = document.getElementById("zipProgressWrap");
-    const zipProgressBar = document.getElementById("zipProgressBar");
-    const zipProgressPct = document.getElementById("zipProgressPct");
-
-    function setZipProgress(loaded, total) {
-      const pct = total ? Math.round((loaded / total) * 100) : 0;
-      if (zipProgressBar) zipProgressBar.style.width = pct + "%";
-      if (zipProgressPct) zipProgressPct.textContent = pct + "%";
-    }
-
-    btnZipImport.addEventListener("click", function (e) {
-      if (!isZipTabActive()) return;
-
-      e.preventDefault();
-
-      const file = zipInput.files[0];
-      if (!file || uploading) return;
-      uploading = true;
-      zipDropZone.setAttribute("aria-disabled", "true");
-      document.getElementById("tab-onefile").disabled = true;
-
-      // UI
-      btnZipImport.disabled = true;
-      zipBtnReset.disabled = true;
-
-      if (zipProgressWrap) zipProgressWrap.classList.remove("d-none");
-      setZipProgress(0, file.size);
-
-      setZipStatus('<div class="alert alert-secondary py-2 mb-0">Загрузка архива…</div>');
-
-      const xhr = new XMLHttpRequest();
-      const postUrl = form.getAttribute("action") || window.location.pathname; // важно: не form.action (может быть input[name=action])
-      xhr.open("POST", postUrl, true);
-      xhr.setRequestHeader("X-Requested-With", "XMLHttpRequest");
-
-      xhr.upload.onprogress = function (evt) {
-        if (evt.lengthComputable) {
-          setZipProgress(evt.loaded, evt.total);
-
-          // когда дошли до 100% — файл уже на сервере, дальше будет распаковка/обработка
-          if (evt.loaded >= evt.total) {
-            setZipStatus('<div class="alert alert-info py-2 mb-0">Файл загружен. Идёт обработка архива…</div>');
-          }
-        }
-      };
-
-      xhr.onload = function () {
-        const response = new DOMParser().parseFromString(xhr.responseText, "text/html");
-        const report = response.getElementById("zipReport");
-        if (xhr.status === 200 && report?.querySelector("[data-import-complete]")) {
-          document.getElementById("zipReport").replaceWith(report);
-          resetZip();
-          setZipStatus('<div class="alert alert-info">Обработка завершена. Проверьте отчёт импорта.</div>');
-          return;
-        }
-        zipUploadStatus.textContent = response.getElementById("fileErrors")?.textContent ||
-          "Не удалось подтвердить импорт. Проверьте реестр перед повтором.";
-      };
-      xhr.onerror = () => setZipStatus('<div class="alert alert-danger">Ошибка сети. Проверьте реестр перед повтором.</div>');
-      xhr.onloadend = () => {
-        uploading = false;
-        zipDropZone.removeAttribute("aria-disabled");
-        document.getElementById("tab-onefile").disabled = false;
-        zipProgressWrap.classList.add("d-none");
-        btnZipImport.disabled = zipBtnReset.disabled = !zipInput.files.length;
-      };
-
-      const fd = new FormData();
-      fd.append("csrfmiddlewaretoken", form.elements.csrfmiddlewaretoken.value);
-      fd.append("file", file);
-      xhr.send(fd);
+    btnReset.addEventListener("click", resetSingle);
+    form.addEventListener("submit", event => {
+      if (!fileInput.files.length) return event.preventDefault();
+      actionInput.value = event.submitter === btnSaveAddMore ? "save_add_more" : "save";
     });
 
     {% if form.is_bound %}

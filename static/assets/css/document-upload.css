@@ -1,0 +1,37 @@
+/* Both upload forms use the same registry controls and one outer surface. */
+#main .document-upload .card .card {
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+}
+#main .document-upload .card .card-body .card-body { padding: 0; }
+.document-upload .form-text { color: var(--muted); margin-bottom: 0; }
+.document-upload .registry-upload { padding: 24px 12px; }
+.document-upload .registry-upload:disabled { opacity: .65; }
+.document-upload progress { accent-color: var(--primary); }
+.document-upload iframe {
+    width: 100%;
+    height: 70vh;
+    border: 1px solid var(--bs-border-color, #ccd6e0);
+    border-radius: 8px;
+}
+.document-upload :is(#uploadStatus,#zipUploadStatus,#pickedInfo,#pdfUploadStatus):empty,
+.document-upload #passportForm:has(#metaBlock.d-none) .upload-actions,
+.document-upload .upload-actions:has(#zipBtnReset:disabled):has(#zipBtnUpload:disabled) {
+    display: none !important;
+}
+/* Reserve a second column only when the preview contains a document. */
+.document-upload .project-upload:not(:has(iframe[src], #previewNonPdf:not(.d-none))) > .row > :first-child,
+.document-upload #pane-zip > .row > :last-child { width: 100%; }
+.document-upload .project-upload:not(#pane-zip):not(:has(iframe[src], #previewNonPdf:not(.d-none))) > .row > :last-child,
+.document-upload #pane-zip > .row > :last-child:not(:has([data-import-complete], #zipResultSummary:not(:empty))) {
+    display: none;
+}
+.document-upload .project-upload > .row > :last-child { margin-top: 16px; }
+@media (min-width: 992px) {
+    .document-upload .project-upload:not(#pane-zip) > .row > :last-child { margin-top: 0; }
+}
+@media (max-width: 540px) {
+    #main .document-upload > .card > .card-body { padding: 12px; }
+}

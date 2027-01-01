@@ -4,6 +4,7 @@ import mimetypes
 import os
 from pathlib import Path
 from datetime import timedelta
+from uuid import UUID
 
 from django.conf import settings
 from django.contrib import messages
@@ -26,7 +27,7 @@ from authapp.registry_cleanup import confirm_cleanup
 
 from .forms import PassportUploadForm, PassportUpdateForm
 from .models import Passport, Material, PassportShareLink
-from .services import import_single_passport_file
+from .services import import_queued_passport, import_single_passport_file
 from .services_archive import import_passports_from_zip
 
 
@@ -160,6 +161,42 @@ class PassportsListView(PermissionRequiredMixin, View):
         } for item in qs.order_by(*order, "-pk")[start:start + length]]
         return JsonResponse({"draw": integer("draw", 0), "recordsTotal": total,
                              "recordsFiltered": filtered, "data": rows})
+
+
+class PassportQueueItemView(PermissionRequiredMixin, View):
+    permission_required = "passports_app.add_passport"
+    raise_exception = True
+
+    def post(self, request):
+        try:
+            upload_id = str(UUID(request.POST.get("upload_id", "")))
+        except ValueError:
+            return JsonResponse({"error": "Неверный идентификатор загрузки."}, status=400)
+        form = PassportUploadForm({}, request.FILES)
+        if not form.is_valid():
+            return JsonResponse({"error": " ".join(form.errors["file"])}, status=400)
+        uploaded = form.cleaned_data["file"]
+        try:
+            if _ext(uploaded.name) == "zip":
+                stats, results = import_passports_from_zip(
+                    archive_file=uploaded, user=request.user, upload_id=upload_id,
+                )
+                can_view = request.user.has_perm("passports_app.view_passport")
+                return JsonResponse({"archive": stats, "items": [
+                    {"name": entry.rel_path, "status": entry.status,
+                     "url": reverse("passports:passport_detail", args=[entry.passport_id])
+                            if can_view and entry.passport_id else None}
+                    for entry in results
+                ]})
+            passport = import_queued_passport(uploaded_file=uploaded, user=request.user, upload_id=upload_id)
+        except ValueError as exc:
+            return JsonResponse({"error": str(exc)}, status=400)
+        return JsonResponse({
+            "id": passport.pk,
+            "review": passport.needs_review,
+            "url": reverse("passports:passport_detail", args=[passport.pk])
+                   if request.user.has_perm("passports_app.view_passport") else None,
+        })
 
 
 class PassportUploadView(PermissionRequiredMixin, View):
