@@ -2,6 +2,10 @@
 
 {% block title %}{% if mode == "create" %}Создать АООК{% else %}Редактировать АООК{% endif %}{% endblock %}
 
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
     <style>
         .aook-work-clip {

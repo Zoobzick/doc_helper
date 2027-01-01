@@ -6,7 +6,8 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
-from django.db.models import F
+from django.db.models import CharField, F, Q, Value
+from django.db.models.functions import Cast, Concat, Substr
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
@@ -16,12 +17,13 @@ from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.generic import ListView, DetailView, CreateView, UpdateView
 
+from authapp.registry_table import RegistryTableMixin, contains
 from .forms import DirectiveForm, AuthorizationForm
-from .models import Directive, Authorization, DirectiveShareLink
+from .models import Directive, Authorization, DirectiveShareLink, DirectiveType
 
 
 @method_decorator(ensure_csrf_cookie, name="dispatch")
-class DirectiveListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+class DirectiveListView(LoginRequiredMixin, PermissionRequiredMixin, RegistryTableMixin, ListView):
     model = Directive
     template_name = "directive_app/directive_list.html"
     context_object_name = "directives"
@@ -30,13 +32,34 @@ class DirectiveListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     permission_required = "directive_app.view_directive"
     raise_exception = True
 
-    paginate_by = None
+    rows_template = "directive_app/directive_rows.html"
+    table_columns = ("doc_type", "number", "date", "issuer_organization__short_name", "is_active")
+    default_column = 2
+    default_desc = True
+
+    def filter_table(self, qs, search):
+        iso = Cast("date", CharField())
+        qs = qs.alias(display_date=Concat(
+            Substr(iso, 9, 2), Value("."), Substr(iso, 6, 2), Value("."), Substr(iso, 1, 4),
+        ))
+        condition = (contains("issuer_organization__short_name", search)
+                     | contains("number", search.removeprefix("№").strip())
+                     | Q(display_date__contains=search))
+        for value, label in DirectiveType.choices:
+            if search.lower() in label.lower():
+                condition |= Q(doc_type=value)
+        if search.lower() in "активен":
+            condition |= Q(is_active=True)
+        elif search.lower() in "неактивен":
+            condition |= Q(is_active=False)
+        return qs.filter(condition)
 
     def get_queryset(self):
         return (
             Directive.objects
             .select_related("issuer_organization")
-            .order_by("-date", "number")
+            .only("uuid", "doc_type", "number", "date", "is_active", "pdf_file", "issuer_organization__short_name")
+            .order_by("-date", "-pk")
         )
 
 

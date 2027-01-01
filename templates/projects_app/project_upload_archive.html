@@ -1,6 +1,10 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
 
     {% block breadcrumbs %}

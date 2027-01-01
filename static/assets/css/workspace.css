@@ -40,6 +40,24 @@ body.dh-shell {
     outline: 3px solid #804200;
     outline-offset: 2px;
 }
+.dh-shell .pagetitle h1, .dh-shell .breadcrumb-item, .dh-shell .modal-title {
+    overflow-wrap: anywhere;
+}
+.dh-shell .modal-content { border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+.dh-shell .modal-title { font-size: 1.1rem; font-weight: 600; }
+.dh-shell .modal-header, .dh-shell .modal-footer { border-color: var(--line); }
+.dh-shell .dropdown-menu {
+    --bs-dropdown-link-hover-bg: #edf2f8;
+    --bs-dropdown-link-active-bg: var(--primary);
+    --bs-dropdown-link-color: var(--ink);
+    max-width: calc(100vw - 24px);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding-block: 6px;
+    box-shadow: 0 6px 20px #1029421a;
+}
+.dh-shell .dropdown-item { white-space: normal; overflow-wrap: anywhere; }
+.dh-shell :is(.dropdown-menu,.modal) :focus-visible { outline: 3px solid #804200; outline-offset: -3px; }
 .dh-skip:focus { position: fixed; top: 8px; left: 8px; background: white; z-index: 1040; padding: 8px; }
 .dh-header {
     height: 60px;

@@ -1,0 +1,68 @@
+{% for d in directives %}
+    <tr>
+        <td>{{ d.get_doc_type_display }}</td>
+        <td>
+            <a href="{% url 'directive_app:directive_detail' uuid=d.uuid %}">
+                №{{ d.number }}
+            </a>
+        </td>
+        <td>
+            {{ d.date|date:"d.m.Y" }}
+        </td>
+        <td style="word-break: break-word;">
+            {{ d.issuer_organization.short_name }}
+        </td>
+        <td>
+            {% if d.is_active %}
+                <span class="badge bg-success">Активен</span>
+            {% else %}
+                <span class="badge bg-secondary">Неактивен</span>
+            {% endif %}
+        </td>
+        <td class="text-center text-nowrap">
+            {% if user.is_superuser or perms.directive_app.view_directives_page %}
+                {% if d.pdf_file %}
+                    <a href="{% url 'directive_app:directive_open' uuid=d.uuid %}"
+                       target="_blank"
+                       class="btn btn-sm btn-outline-danger"
+                       title="Открыть файл">
+                        <i class="bi bi-file-earmark-pdf"></i>
+                    </a>
+                    <a href="{% url 'directive_app:directive_download' uuid=d.uuid %}"
+                       class="btn btn-sm btn-outline-secondary ms-1"
+                       title="Скачать файл">
+                        <i class="bi bi-download"></i>
+                    </a>
+                {% endif %}
+                <a href="{% url 'directive_app:directive_detail' uuid=d.uuid %}"
+                   class="btn btn-sm btn-outline-primary ms-1"
+                   title="Открыть приказ">
+                    <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary ms-1"
+                        title="{% if d.pdf_file %}Поделиться файлом{% else %}Скопировать данные приказа{% endif %}"
+                        data-directive-share
+                        data-share-text="{{ d.get_doc_type_display }} №{{ d.number }} от {{ d.date|date:'d.m.Y' }}"
+                        {% if d.pdf_file %}
+                            data-share-url="{% url 'directive_app:directive_share_link' uuid=d.uuid %}"
+                        {% endif %}>
+                    <i class="bi bi-share"></i>
+                </button>
+            {% endif %}
+            {% if user.is_superuser or perms.directive_app.create_directive_page %}
+                <form method="post"
+                      action="{% url 'directive_app:directive_delete' uuid=d.uuid %}"
+                      class="d-inline ms-1"
+                      data-confirm="Удалить приказ? Файл и все полномочия по нему будут удалены.">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="btn btn-sm btn-outline-danger"
+                            title="Удалить приказ">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </form>
+            {% endif %}
+        </td>
+    </tr>
+{% endfor %}

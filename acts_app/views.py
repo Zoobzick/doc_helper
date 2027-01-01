@@ -17,7 +17,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.paginator import Paginator
 from django.db import router, transaction
-from django.db.models import Q, Max
+from django.db.models import Q, Max, Prefetch
 from django.db.models.deletion import Collector, ProtectedError
 from django.http import HttpRequest, HttpResponse, JsonResponse, FileResponse
 from journals_app.selection import act_selection
@@ -31,6 +31,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from acts_app.forms import (
+    SAMPLE_ACT_TITLE,
     ActAttachmentFormSet,
     ActAttachmentCreateFormSet,
     ActForm,
@@ -465,6 +466,9 @@ class AppendixSearchRow:
     act: Act
     file_url: str
     object_url: str
+    tracks_paper: bool = False
+    paper_status: str = ""
+    original_act: Act | None = None
 
     @property
     def primary_url(self) -> str:
@@ -834,6 +838,10 @@ class ActListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
     context_object_name = "acts"
     paginate_by = 20
 
+    def get_paginate_by(self, queryset):
+        # У АООК собственная пагинация через aook_page.
+        return None if self.request.GET.get("tab", "").strip() == "aook" else self.paginate_by
+
     def _parse_any_date(self, raw: str):
         """
         raw (str) — значение из GET date_from/date_to
@@ -847,10 +855,13 @@ class ActListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
         return _parse_search_date(raw)
 
     def get_queryset(self):
+        if self.request.GET.get("tab", "").strip() == "aook":
+            return Act.objects.none()
         # 1) базовый queryset + сортировка по created_at (самые свежие)
         qs = (
             Act.objects
-            .prefetch_related("projects")
+            .only("uuid", "number", "status", "work_name", "act_date", "created_at")
+            .prefetch_related(Prefetch("projects", queryset=Project.objects.only("full_code")))
             .order_by("-created_at", "-id")
         )
 
@@ -922,10 +933,12 @@ class ActListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
 
         ctx["selected_projects"] = selected
         ctx["active_tab"] = "aook" if (self.request.GET.get("tab") or "").strip() == "aook" else "aosr"
+        if ctx["active_tab"] == "aosr":
+            return ctx
 
         aook_qs = (
             Aook.objects.select_related("project")
-            .prefetch_related("source_act_items", "protocol_items")
+            .only("uuid", "number", "act_date", "work_name", "project__full_code")
             .order_by("-act_date", "-id")
         )
         if project_id.isdigit():
@@ -1376,6 +1389,7 @@ class ActDuplicateView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 manual_doc_no=item.manual_doc_no,
                 manual_doc_date=item.manual_doc_date,
                 manual_doc_date_text=item.manual_doc_date_text,
+                paper_status="copy" if item.tracks_paper else "",
                 concrete_volume_m3=item.concrete_volume_m3,
                 sheets_count=item.sheets_count,
             )
@@ -1396,7 +1410,7 @@ class ActDuplicateView(LoginRequiredMixin, PermissionRequiredMixin, View):
                 title=item.title,
                 doc_no=item.doc_no,
                 doc_date=item.doc_date,
-                doc_date_to=item.doc_date_to,
+                doc_date_to=item.doc_date_to if SAMPLE_ACT_TITLE.match((item.title or "").strip()) else None,
                 sheets_count=item.sheets_count,
                 original_state=item.original_state,
             )
@@ -1909,7 +1923,13 @@ class AppendixSearchView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
                     cond |= Q(manual_doc_date=parsed) | Q(passport__document_date=parsed)
                 material_qs = material_qs.filter(cond).distinct()
 
-            for item in material_qs[:500]:
+            materials = list(material_qs[:500])
+            keys = {item.paper_key for item in materials if item.tracks_paper}
+            originals = {
+                item.original_key: item.act
+                for item in ActMaterialItem.objects.filter(original_key__in=keys).select_related("act")
+            }
+            for item in materials:
                 passport = item.passport if item.passport_id else None
                 material_name = (
                     (getattr(getattr(passport, "material", None), "name", "") or "").strip()
@@ -1941,12 +1961,15 @@ class AppendixSearchView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
                 rows.append(
                     AppendixSearchRow(
                         source="materials",
+                        tracks_paper=item.tracks_paper,
+                        paper_status=item.paper_status,
+                        original_act=originals.get(item.paper_key),
                         source_label="Материал",
                         document_title=document_title,
                         material_name=material_name,
                         document_no=document_no,
                         document_date=document_date,
-                        document_date_label=document_date_label,
+                        document_date_label=(item.manual_doc_date_text if item.tracks_paper else "") or document_date_label,
                         act=item.act,
                         file_url="",
                         object_url=object_url,

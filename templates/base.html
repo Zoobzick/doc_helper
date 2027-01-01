@@ -5,10 +5,15 @@
 {% block shell_assets %}
     <link rel="stylesheet" href="{% static 'assets/css/workspace.css' %}">
     <script defer src="{% static 'assets/js/workspace.js' %}"></script>
+    {% if user.is_authenticated %}
+        <link rel="stylesheet" href="{% static 'assets/css/search.css' %}">
+        <script defer src="{% static 'assets/js/search.js' %}"></script>
+    {% endif %}
 {% endblock %}
 
 {% block main %}
     {% include 'header.html' %}
+    {% if user.is_authenticated %}{% include 'components/search.html' %}{% endif %}
 
     {% include 'sidebar.html' %}
 

@@ -10,6 +10,7 @@ from approvals_app.models import Approval
 from documents_app.models import DocumentBatch, DocumentBatchProject, DocumentBatchProjectReviewStatus
 from passports_app.models import Passport
 from projects_app.models import Project
+from transport_app.models import TransportRequest
 
 from .dashboard import workspace_data
 
@@ -36,6 +37,34 @@ class WorkspaceTests(TestCase):
             self.reader.user_permissions.add(Permission.objects.get(content_type__app_label=app, codename=code))
         self.client.force_login(self.reader)
         return self.client.get(reverse("authapp:home"))
+
+    def test_approval_search_keeps_special_characters_and_labels_dialog(self):
+        self.client.force_login(self.admin)
+        for route, status in (("pending", Approval.Status.PENDING), ("done", Approval.Status.DONE)):
+            with self.subTest(route=route):
+                url = reverse("approvals:" + route)
+                Approval.objects.bulk_create([
+                    Approval(status=status, description="A&B") for _ in range(26)
+                ])
+                response = self.client.get(url, {"q": "A&B"})
+                self.assertContains(response, "q=A%26B")
+                self.assertContains(response, 'aria-labelledby="addApprovalModalLabel"')
+                self.assertContains(response, 'id="addApprovalModalLabel"', count=1)
+                empty = self.client.get(url, {"q": "no-matches"})
+                self.assertContains(empty, "Ничего не найдено")
+                self.assertNotContains(empty, "<table")
+
+    def test_transport_search_and_empty_result(self):
+        self.client.force_login(self.admin)
+        url = reverse("transport:list")
+        self.assertContains(self.client.get(url), "Заявок пока нет")
+        TransportRequest.objects.create(created_by=self.admin, place="Site 421")
+        result = self.client.get(url, {"q": "421"})
+        self.assertContains(result, "Site 421")
+        self.assertContains(result, "Сброс")
+        empty = self.client.get(url, {"q": "no-matches"})
+        self.assertContains(empty, "По вашему запросу заявки не найдены")
+        self.assertNotContains(empty, "<table")
 
     def test_anonymous_redirect_and_empty_workspace(self):
         self.assertEqual(self.client.get(reverse("authapp:home")).status_code, 302)

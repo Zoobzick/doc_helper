@@ -12,7 +12,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Max, Min
+from django.db.models import Count, Max, Min, Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
@@ -24,6 +24,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from authapp.registry_cleanup import confirm_cleanup
+from authapp.registry_table import RegistryTableMixin, contains
 from .forms import ProjectCreateForm, ProjectUpdateForm
 from .models import (
     DesignStage,
@@ -66,23 +67,39 @@ class JsonPermissionRequiredMixin(PermissionRequiredMixin):
         return JsonResponse({"ok": False, "error": "Нет доступа"}, status=403)
 
 
-class ProjectListView(PermissionRequiredMixin, ListView):
+class ProjectListView(PermissionRequiredMixin, RegistryTableMixin, ListView):
     permission_required = "projects_app.view_projects_page"
     raise_exception = True
 
     model = ProjectRevision
     template_name = "projects_app/projects_list.html"
     context_object_name = "revisions"
+    table_columns = ("project__full_code", "revision")
+    rows_template = "projects_app/project_rows.html"
+
+    def filter_table(self, qs, search):
+        for word in search.split():
+            condition = contains("project__full_code", word) | contains("revision", word)
+            if word.lower() in "требует уточнения":
+                condition |= Q(project__needs_review=True)
+            if word.lower() in "заполнено":
+                condition |= Q(project__needs_review=False)
+            qs = qs.filter(condition)
+        return qs
 
     def get_queryset(self):
         qs = (
             ProjectRevision.objects
             .select_related("project")
+            .only("revision", "is_latest", "in_production", "project__full_code", "project__needs_review")
             .filter(is_latest=True)
-            .order_by("project_id")
+            .order_by("project__full_code", "pk")
         )
         if str_to_bool(self.request.GET.get("needs_review")):
             qs = qs.filter(project__needs_review=True)
+        item = self.request.GET.get("item", "")
+        if item.isascii() and item.isdigit() and len(item) <= 18:
+            qs = qs.filter(project_id=int(item))
         return qs
 
     def get_context_data(self, **kwargs):

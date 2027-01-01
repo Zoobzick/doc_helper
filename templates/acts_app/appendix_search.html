@@ -2,6 +2,10 @@
 
 {% block title %}Поиск приложений{% endblock %}
 
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
     <style>
         .appendix-action-btn {
@@ -97,6 +101,18 @@
                                 <td>
                                     <div>{{ row.document_title|default:"—" }}</div>
                                     <span class="badge bg-light text-dark border">{{ row.source_label }}</span>
+                                    {% if row.tracks_paper %}
+                                        {% if row.paper_status == "original" %}
+                                            <span class="badge bg-success">Оригинал</span>
+                                        {% else %}
+                                            {% if row.paper_status == "copy" %}<span class="badge bg-secondary">Копия</span>{% endif %}
+                                            {% if row.original_act %}
+                                                <div class="small"><a href="{% url 'acts_app:act_detail' row.original_act.uuid %}">Оригинал в АОСР №{{ row.original_act.number }} от {{ row.original_act.act_date|date:"d.m.Y" }}</a></div>
+                                            {% else %}
+                                                <div class="small text-muted">Место оригинала не указано</div>
+                                            {% endif %}
+                                        {% endif %}
+                                    {% endif %}
                                 </td>
                                 <td>{{ row.material_name|default:"—" }}</td>
                                 <td class="text-nowrap">{{ row.document_no|default:"—" }}</td>

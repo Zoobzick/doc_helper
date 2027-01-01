@@ -2,6 +2,10 @@
 
 {% block title %}Выгрузка актов{% endblock %}
 
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
     <div class="pagetitle">
         <h1 class="mb-1">Выгрузка актов</h1>
@@ -76,7 +80,7 @@
         </div>
     </section>
 
-    <div class="modal fade" id="bulkExportProgressModal" tabindex="-1" aria-hidden="true"
+    <div class="modal fade" id="bulkExportProgressModal" aria-labelledby="bulkExportProgressModalLabel" tabindex="-1" aria-hidden="true"
          data-bs-backdrop="static" data-bs-keyboard="false">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -84,7 +88,7 @@
                     <div class="d-flex align-items-center gap-3">
                         <div class="spinner-border text-primary flex-shrink-0" role="status" aria-hidden="true"></div>
                         <div>
-                            <h5 class="mb-1">Собираем архив</h5>
+                            <h5 class="mb-1" id="bulkExportProgressModalLabel">Собираем архив</h5>
                             <div class="text-muted">
                                 Не закрывайте страницу до начала скачивания. Это может занять немного времени.
                             </div>

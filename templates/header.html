@@ -12,6 +12,11 @@
         <i class="bi bi-chevron-left dh-direction" aria-hidden="true"></i>
     </button>
     {% if user.is_authenticated %}
+        <button type="button" class="dh-search-trigger" aria-haspopup="dialog" aria-controls="dh-search"
+                aria-label="Поиск по документам" aria-keyshortcuts="Control+k Meta+k">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <span>Поиск по документам</span><kbd>Ctrl K</kbd>
+        </button>
         <div class="dropdown ms-auto">
             <button type="button" class="dh-user dropdown-toggle" data-bs-toggle="dropdown"
                     aria-expanded="false" aria-label="Меню пользователя {{ user.get_full_name|default:user.username }}">

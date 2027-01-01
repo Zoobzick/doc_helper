@@ -4,6 +4,7 @@
 {% block page_assets %}
     {% include "includes/datatables_assets.html" with watch_width=True %}
     {% include "includes/registry_assets.html" %}
+    <script defer src="{% static 'assets/js/registry-table.js' %}"></script>
 {% endblock %}
 
 {% block content %}
@@ -24,6 +25,9 @@
 
         </div>
     {% endblock breadcrumbs %}
+    {% if request.GET.item %}
+        <p><a href="{% url 'projects:projects_list' %}">Показать все проекты</a></p>
+    {% endif %}
 
 
     <section class="section">
@@ -57,7 +61,9 @@
                         </div>
 
                         <div class="table-responsive">
-                            <table id="projectsTable"
+                            <table data-registry-table data-total="{{ paginator.count|stringformat:'d' }}"
+                                   data-language="{% static 'assets/vendor/datatables/plug-ins/1.13.6/i18n/ru.json' %}"
+                                   id="projectsTable"
                                    class="table align-middle w-100">
 
                                 <thead>
@@ -68,88 +74,7 @@
                                 </tr>
                                 </thead>
 
-                                <tbody>
-                                {% if revisions %}
-                                    {% for rev in revisions %}
-                                        <tr>
-
-                                            <!-- ШИФР ПРОЕКТА (КЛИК = ОТКРЫТЬ PDF) -->
-                                            <td style="word-break: break-word;">
-                                                {% if user.is_superuser or perms.projects_app.open_project_revision_pdf %}
-                                                    <a href="{% url 'projects:project_revision_open' rev.id %}"
-                                                       target="_blank"
-                                                       class="project-code-link"
-                                                       title="Открыть PDF">
-                                                        {{ rev.project.full_code|default:"—" }}
-                                                    </a>
-                                                {% else %}
-                                                    {{ rev.project.full_code|default:"—" }}
-                                                {% endif %}
-                                            </td>
-
-                                            <!-- СТАТУСЫ -->
-                                            <td class="text-center text-nowrap">
-                                                <!-- РЕВИЗИЯ -->
-                                                <span class="me-3"
-                                                      title="Ревизия 
-                                                                  
-                                                                  
-                                                              {{ rev.revision }}{% if rev.is_latest %} (актуальная){% endif %}">
-                                                        {% if rev.is_latest %}
-                                                            <i class="bi bi-check-circle-fill text-success"></i>
-                                                        {% else %}
-                                                            <i class="bi bi-circle text-muted"></i>
-                                                        {% endif %}
-                                                    <span class="fw-semibold ms-1">{{ rev.revision }}</span>
-                                                    </span>
-
-                                                <!-- В ПРОИЗВОДСТВЕ -->
-                                                <span class="me-3"
-                                                      title="{% if rev.in_production %}В производстве{% else %}Не в производстве{% endif %}">
-                                                        {% if rev.in_production %}
-                                                            <i class="bi bi-gear-fill text-primary"></i>
-                                                        {% else %}
-                                                            <i class="bi bi-gear text-muted"></i>
-                                                        {% endif %}
-                                                    </span>
-
-                                                {% if rev.project.needs_review %}
-                                                    <span class="registry-status">Требует уточнения</span>
-                                                {% else %}
-                                                    <span class="registry-status is-ok">Заполнено</span>
-                                                {% endif %}
-                                            </td>
-
-                                            <!-- ДЕЙСТВИЯ -->
-                                            <td class="text-center text-nowrap">
-                                                {% if user.is_superuser or perms.projects_app.view_project_detail_page %}
-                                                    <a href="{% url 'projects:project_detail' rev.project.id %}"
-                                                       class="btn btn-sm btn-outline-primary"
-                                                       title="Открыть проект">
-                                                        <i class="bi bi-box-arrow-up-right"></i>
-                                                    </a>
-                                                {% endif %}
-
-                                                {% if user.is_superuser or perms.projects_app.open_project_revision_pdf %}
-                                                    <a href="{% url 'projects:project_revision_open' rev.id %}"
-                                                       target="_blank"
-                                                       class="btn btn-sm btn-outline-danger ms-1"
-                                                       title="Открыть PDF">
-                                                        <i class="bi bi-file-earmark-pdf"></i>
-                                                    </a>
-
-                                                    <a href="{% url 'projects:project_revision_download' rev.id %}"
-                                                       class="btn btn-sm btn-outline-success ms-1"
-                                                       title="Скачать PDF">
-                                                        <i class="bi bi-download"></i>
-                                                    </a>
-                                                {% endif %}
-                                            </td>
-
-                                        </tr>
-                                    {% endfor %}
-                                {% endif %}
-                                </tbody>
+                                <tbody>{% include "projects_app/project_rows.html" %}</tbody>
 
                             </table>
                         </div>
@@ -168,14 +93,7 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
 
-            $('#projectsTable').DataTable({
-                language: {
-                    url: "{% static 'assets/vendor/datatables/plug-ins/1.13.6/i18n/ru.json' %}",
-                    emptyTable: "Проекты не найдены"
-                },
-                scrollX: true,
-                autoWidth: false,
-            });
+
 
             // Фильтр needs_review
             const sw = document.getElementById("needsReviewOnly");

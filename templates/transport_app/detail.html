@@ -1,4 +1,8 @@
 {% extends 'base.html' %}
+{% block page_assets %}
+    {% include "includes/registry_assets.html" %}
+{% endblock %}
+
 {% block content %}
 <div class="pagetitle"><h1>Заявка № {{ object.pk }} на автотранспорт</h1></div>
 <p>{{ object.period }}</p>

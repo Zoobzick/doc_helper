@@ -1,8 +1,9 @@
 # acts_app/models.py
 from __future__ import annotations
 
+import re
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from django.conf import settings
 from django.core.validators import MinValueValidator
@@ -291,6 +292,11 @@ class ActMaterialItem(models.Model):
     manual_doc_name = models.CharField("Наименование документа (ручной ввод)", max_length=255, blank=True, default="")
 
     manual_doc_no = models.CharField("Наименование/№ документа (ручной ввод)", max_length=255, blank=True, default="")
+    paper_status = models.CharField(
+        "Бумажный документ", max_length=8, blank=True, default="",
+        choices=[("original", "Оригинал"), ("copy", "Копия")],
+    )
+    original_key = models.CharField(max_length=600, null=True, editable=False, unique=True)
 
     manual_doc_date = models.DateField("Дата документа (ручной ввод)", null=True, blank=True)
 
@@ -329,6 +335,37 @@ class ActMaterialItem(models.Model):
             models.Index(fields=["passport"], name="actmat_passport_idx"),
             models.Index(fields=["act", "passport"], name="actmat_act_passport_idx"),
         ]
+
+    MIX_DOCUMENT = re.compile(
+        r"документ\s+о\s+качестве.*(?:бетонн[а-яё]*\s+смес[а-яё]*|раствор[а-яё]*)", re.I
+    )
+
+    @property
+    def tracks_paper(self):
+        return not self.passport_id and bool(self.MIX_DOCUMENT.search(self.manual_doc_name or ""))
+
+    @property
+    def paper_key(self):
+        if not self.tracks_paper:
+            return None
+        number = (self.manual_doc_no or "").strip().removeprefix("№").strip().lower()
+        label = " ".join((self.manual_doc_date_text or "").lower().split())
+        if label:
+            for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
+                try:
+                    label = datetime.strptime(label, fmt).date().isoformat()
+                    break
+                except ValueError:
+                    continue
+        elif self.manual_doc_date:
+            label = self.manual_doc_date.isoformat()
+        return f"{label}|{number}" if number and label else None
+
+    def save(self, *args, **kwargs):
+        if not self.tracks_paper:
+            self.paper_status = ""
+        self.original_key = self.paper_key if self.paper_status == "original" else None
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         if self.passport_id:

@@ -10,7 +10,7 @@
     const body = document.body;
     const key = "doc-helper:compact:" + button.dataset.user;
     const background = document.querySelectorAll(
-        "#main, #footer, .dh-brand, .dh-header .dropdown, .dh-skip, .back-to-top"
+        "#main, #footer, .dh-brand, .dh-search-trigger, .dh-header .dropdown, .dh-skip, .back-to-top"
     );
     let compact = false;
     let mobileOpen = false;

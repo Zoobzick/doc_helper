@@ -1,6 +1,7 @@
 # acts_app/forms.py
 from __future__ import annotations
 
+import re
 from typing import Optional
 
 from django import forms
@@ -380,9 +381,11 @@ class ActMaterialItemForm(forms.ModelForm):
             "concrete_volume_m3",  # ✅ ШАГ 1
             "sheets_count",
             "manual_doc_name",
+            "paper_status",
         )
         widgets = {
             "manual_doc_date": iso_date_widget(),
+            "paper_status": forms.HiddenInput(attrs={"data-mix-pattern": ActMaterialItem.MIX_DOCUMENT.pattern}),
             "manual_doc_date_text": forms.TextInput(attrs={"placeholder": "например: 02.2026 или 26-27.01.2026"}),
             "concrete_volume_m3": forms.NumberInput(attrs={"min": "0", "step": "1", "inputmode": "numeric"}),
         }
@@ -476,6 +479,7 @@ class BaseActMaterialFormSet(BaseInlineFormSet):
     def clean(self):
         super().clean()
         seen = set()
+        originals = {}
 
         for form in self.forms:
             if not hasattr(form, "cleaned_data") or form.cleaned_data.get("DELETE"):
@@ -486,9 +490,39 @@ class BaseActMaterialFormSet(BaseInlineFormSet):
                 if p.pk in seen:
                     form.add_error("passport", "Один и тот же паспорт нельзя добавить в акт дважды.")
                 seen.add(p.pk)
+            item = form.instance
+            if not item.tracks_paper or form.errors:
+                continue
+            if item.paper_status == "original":
+                key = item.paper_key
+                if not key:
+                    form.add_error("manual_doc_no", "Для оригинала укажите номер и дату документа.")
+                elif key in originals:
+                    form.add_error("manual_doc_no", "Оригинал уже отмечен в другой строке. Выберите «Копия».")
+                else:
+                    originals[key] = form
+
+        conflicts = ActMaterialItem.objects.filter(original_key__in=originals.keys()).exclude(
+            act_id=self.instance.pk
+        ).select_related("act")
+        for item in conflicts:
+            originals[item.original_key].add_error(
+                "manual_doc_no",
+                f"Оригинал уже в АОСР №{item.act.number} от {item.act.act_date:%d.%m.%Y}. "
+                "Выберите «Копия» или сначала измените отметку в том акте.",
+            )
 
     def save(self, commit=True):
         if commit:
+            # Освобождаем ключи перед переносом оригинала между строками одного акта.
+            changed = [
+                form.instance.pk for form in self.forms
+                if form.instance.original_key and (
+                    form.instance.paper_status != "original" or form.instance.original_key != form.instance.paper_key
+                )
+            ]
+            if changed:
+                self.instance.materials.filter(pk__in=changed).update(original_key=None)
             for form in self.deleted_forms:
                 if form.instance and form.instance.pk:
                     form.instance.delete()
@@ -527,6 +561,14 @@ ActMaterialFormSet = inlineformset_factory(
 )
 
 
+# Одна и та же проверка для Django и динамических строк формы в браузере.
+SAMPLE_ACT_TITLE = re.compile(
+    r"^акт\s+(?:(?:(?:об|о|на)\s+)?изготовлени[иея]\s+контрольных\s+образцов(?:\s+бетона)?"
+    r"|контрольных\s+образцов\s+бетона)(?=$|[.,;:(№/—-]|\s*(?:$|№|\d|от\s))",
+    re.IGNORECASE,
+)
+
+
 class ActAttachmentForm(forms.ModelForm):
     class Meta:
         model = ActAttachment
@@ -541,7 +583,16 @@ class ActAttachmentForm(forms.ModelForm):
         if "doc_date" in self.fields:
             force_iso_date_field(self.fields["doc_date"])
         if "doc_date_to" in self.fields:
-            force_iso_date_field(self.fields["doc_date_to"])
+            end = self.fields["doc_date_to"]
+            force_iso_date_field(end)
+            end.widget.attrs["data-range-pattern"] = SAMPLE_ACT_TITLE.pattern
+            title = self["title"].value() or ""
+            if not SAMPLE_ACT_TITLE.match(title.strip()):
+                end.widget.attrs.update(hidden=True, disabled=True)
+                if self.is_bound:
+                    # И при прямом POST не валидируем и не сохраняем скрытую дату.
+                    end.disabled = True
+                    self.initial["doc_date_to"] = None
 
         _bootstrapify(self)
 
@@ -559,7 +610,9 @@ class ActAttachmentForm(forms.ModelForm):
 
         d_from = cleaned.get("doc_date")
         d_to = cleaned.get("doc_date_to")
-        if d_from and d_to and d_to < d_from:
+        if d_to and not d_from:
+            self.add_error("doc_date", "Укажите дату начала изготовления образцов.")
+        elif d_from and d_to and d_to < d_from:
             self.add_error("doc_date_to", "Дата (по) не может быть раньше Даты (с).")
 
         return cleaned
@@ -613,6 +666,7 @@ class BaseActAttachmentFormSet(BaseInlineFormSet):
                 obj.type = AttachmentType.EXEC_SCHEME
                 obj.title = "исполнительная схема"
                 obj.doc_no = self.act_number
+                obj.doc_date_to = None
             else:
                 obj.type = AttachmentType.OTHER_QUALITY_DOC
 

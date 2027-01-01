@@ -291,7 +291,7 @@
                                     <th style="min-width: 200px;">Отображение</th>
                                     <th style="width: 120px;">Объём, м3</th>
                                     <th style="width: 120px;">Листов</th>
-                                    <th style="width: 70px;"></th>
+                                    <th style="min-width: 108px;"></th>
                                 </tr>
                                 </thead>
 
@@ -311,6 +311,7 @@
 
                                         <td>
                                             {{ f.manual_doc_no }}
+                                            {% for error in f.manual_doc_no.errors %}<div class="small text-danger">{{ error }}</div>{% endfor %}
                                         </td>
 
                                         <td>
@@ -336,6 +337,8 @@
                                             {% endif %}
 
                                             <div class="btn-group btn-group-sm" role="group">
+                                                {{ f.paper_status }}
+                                                <button type="button" class="btn js-paper-status" hidden><i class="bi"></i></button>
                                                 <button type="button"
                                                         class="btn btn-outline-secondary js-duplicate-material"
                                                         title="Дублировать строку (только для ручных материалов)">
@@ -371,6 +374,8 @@
 
                                 <td class="text-end">
                                     <div class="btn-group btn-group-sm" role="group">
+                                        {{ material_formset.empty_form.paper_status }}
+                                        <button type="button" class="btn js-paper-status" hidden><i class="bi"></i></button>
                                         <button type="button"
                                                 class="btn btn-outline-secondary js-duplicate-material"
                                                 title="Дублировать строку (только для ручных материалов)">
@@ -439,8 +444,10 @@
                                         <td>
                                             <div class="d-flex gap-2 align-items-center">
                                                 {{ f.doc_date }}
-                                                <span class="text-muted">—</span>
-                                                {{ f.doc_date_to }}
+                                                {% if not forloop.first %}
+                                                    <span class="text-muted js-date-separator" hidden>—</span>
+                                                    {{ f.doc_date_to }}
+                                                {% endif %}
                                             </div>
 
                                         </td>
@@ -490,7 +497,7 @@
                                 <td>
                                     <div class="d-flex gap-2 align-items-center">
                                         {{ attachment_formset.empty_form.doc_date }}
-                                        <span class="text-muted">—</span>
+                                        <span class="text-muted js-date-separator" hidden>—</span>
                                         {{ attachment_formset.empty_form.doc_date_to }}
                                     </div>
                                 </td>
@@ -623,12 +630,12 @@
     </div>
 
     {# --- Modal: choose authorization --- #}
-    <div class="modal fade" id="authChooseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="authChooseModal" aria-labelledby="authChooseModalLabel" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
 
                 <div class="modal-header">
-                    <h5 class="modal-title">Выбор полномочия</h5>
+                    <h5 class="modal-title" id="authChooseModalLabel">Выбор полномочия</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
                 </div>
 
@@ -646,11 +653,11 @@
         </div>
     </div>
 
-    <div class="modal fade" id="approvalsChooseModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="approvalsChooseModal" aria-labelledby="approvalsChooseModalLabel" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Выбор согласований</h5>
+                    <h5 class="modal-title" id="approvalsChooseModalLabel">Выбор согласований</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
                 </div>
 
@@ -1797,6 +1804,32 @@
                 return s.includes("бетон") || s.includes("бетонн") || s.includes("раствор");
             }
 
+            function updatePaperStatus(row, title) {
+                const field = row.querySelector('[name$="-paper_status"]');
+                const button = row.querySelector(".js-paper-status");
+                if (!field || !button) return;
+                button.hidden = !new RegExp(field.dataset.mixPattern, "i").test(title);
+                if (button.hidden) return;
+                if (!field.value && !row.querySelector('[name$="-id"]')?.value) field.value = "original";
+                const [color, icon, label] = field.value === "original"
+                    ? ["primary", "check-circle-fill", "Оригинал"]
+                    : field.value === "copy"
+                        ? ["danger", "x-circle-fill", "Копия"]
+                        : ["secondary", "question-circle", "Статус не указан"];
+                button.className = "btn js-paper-status btn-" + color;
+                button.querySelector("i").className = "bi bi-" + icon;
+                button.title = label + ". Нажмите, чтобы отметить " + (field.value === "original" ? "копию" : "оригинал");
+                button.setAttribute("aria-label", button.title);
+            }
+
+            document.addEventListener("click", function (event) {
+                const button = event.target.closest(".js-paper-status");
+                if (!button) return;
+                const field = button.closest("tr").querySelector('[name$="-paper_status"]');
+                field.value = field.value === "original" ? "copy" : "original";
+                field.dispatchEvent(new Event("change", {bubbles: true}));
+            });
+
             function updateMaterialRow(row) {
                 if (!row || isDeletedRow(row, "mat")) return;
 
@@ -1811,6 +1844,7 @@
                 const sheets = row.querySelector('input[name$="-sheets_count"]');
                 const volume = row.querySelector('input[name$="-concrete_volume_m3"]');
                 const dupBtn = row.querySelector(".js-duplicate-material");
+                updatePaperStatus(row, hasPassport ? "" : docName?.value || "");
 
                 if (dupBtn) dupBtn.style.display = hasPassport ? "none" : "";
 
@@ -1896,6 +1930,16 @@
                 applyRequiredState(sheets, true);
 
                 if (dateTo) {
+                    const allowRange = new RegExp(dateTo.dataset.rangePattern, "i").test(title.value.trim());
+                    dateTo.hidden = dateTo.disabled = !allowRange;
+                    row.querySelector(".js-date-separator").hidden = !allowRange;
+                    if (!allowRange) {
+                        dateTo.value = "";
+                        clearState(dateTo);
+                        return;
+                    }
+                    dateTo.min = dateFrom.value;
+                    dateTo.title = "По какую дату изготавливали образцы. Для одного дня оставьте пустым.";
                     if (isFilled(dateTo)) setState(dateTo, "input-valid");
                     else clearState(dateTo);
                 }
@@ -2100,6 +2144,9 @@
                 copyVal('input[name$="-concrete_volume_m3"]');
                 copyVal('input[name$="-sheets_count"]');
 
+                if (!srcRow.querySelector(".js-paper-status").hidden) {
+                    newRow.querySelector('[name$="-paper_status"]').value = "copy";
+                }
                 updateMaterialRow(newRow);
 
                 const docNo = get(newRow, 'input[name$="-manual_doc_no"]');

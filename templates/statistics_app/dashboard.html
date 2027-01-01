@@ -1,321 +1,201 @@
 {% extends "base.html" %}
-
 {% load static %}
-{% block title %}Статистика{% endblock %}
+{% block title %}Статистика АОСР · DocHelper{% endblock %}
+{% block page_assets %}
+    {% if form.remote_projects %}{% include "includes/select2_assets.html" %}{% endif %}
+    {% include "includes/registry_assets.html" %}
+    <link rel="stylesheet" href="{% static 'assets/css/statistics.css' %}">
+{% endblock %}
 
 {% block content %}
-    <div class="pagetitle">
-        <h1 class="mb-1">Статистика актов</h1>
-        <nav>
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="/">Главная</a></li>
-                <li class="breadcrumb-item active">Статистика</li>
-            </ol>
-        </nav>
+<div class="stats">
+    <header class="st-head pagetitle">
+        <div>
+            <h1>Статистика АОСР</h1>
+            {% if totals.total %}
+            <nav aria-label="Разделы отчёта" class="st-links">
+                <a href="#summary">Обзор</a><a href="#activity">Динамика</a>
+                <a href="#groups">Авторы</a><a href="#projects">Проекты</a><a href="#months">Месяцы работ</a>
+                {% if can_view %}<a href="#records">Акты</a>{% endif %}
+            </nav>
+            {% endif %}
+        </div>
+        {% if can_view and totals.total %}
+            <a class="btn btn-outline-primary" href="{% querystring export='xlsx' page=None %}" download>
+                <i class="bi bi-file-earmark-excel me-1"></i> Скачать Excel
+            </a>
+        {% endif %}
+    </header>
+    <form method="get" class="st-panel st-filters">
+        <div class="st-links st-presets">
+            <strong>Дата создания</strong>
+            <a href="{% querystring created_from=None created_to=None page=None %}"
+               {% if not form.created_from.value and not form.created_to.value %}aria-current="true"{% endif %}>Всё время</a>
+            {% for label, start in presets %}
+                <a href="{% querystring created_from=start created_to=today page=None %}"
+                   {% if form.created_from.value == start and form.created_to.value == today %}aria-current="true"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </div>
+        <details open class="st-options">
+        <summary>Фильтры и группировка</summary>
+        <div class="st-grid">
+            {% for field in form %}
+            <div class="st-{{ field.name }}">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}{{ field.errors }}
+            </div>
+            {% endfor %}
+        </div>
+        <div class="st-head st-actions">
+            <span class="st-hint">Месяц работ определяется по дате окончания работ. Если её нет, берётся дата акта.</span>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-secondary" href="{% url 'statistics_app:dashboard' %}">Сбросить</a>
+                <button class="btn btn-primary" type="submit">Применить</button>
+            </div>
+        </div>
+        </details>
+    </form>
+
+    {% if totals %}
+    {% if selected_filters %}
+    <div class="st-links st-applied" id="summary">
+        <strong>Выборка</strong>
+        {% for label, value in selected_filters %}<span>{{ label }} · {{ value }}</span>{% endfor %}
+        <a href="{% url 'statistics_app:dashboard' %}">Сбросить всё</a>
     </div>
-
-    <section class="section dashboard">
-        <form method="get" class="card mb-3">
-            <div class="card-body pt-3">
-                <input type="hidden" name="period_group" value="{{ period_group }}">
-                <input type="hidden" name="created_from" value="{{ created_from|date:'Y-m-d' }}">
-                <input type="hidden" name="created_to" value="{{ created_to|date:'Y-m-d' }}">
-                <div class="row g-2 align-items-end">
-                    <div class="col-12 col-md-3 col-xl-2">
-                        <label class="form-label">С</label>
-                        <input type="date" class="form-control" name="date_from" value="{{ date_from|date:'Y-m-d' }}">
-                    </div>
-                    <div class="col-12 col-md-3 col-xl-2">
-                        <label class="form-label">По</label>
-                        <input type="date" class="form-control" name="date_to" value="{{ date_to|date:'Y-m-d' }}">
-                    </div>
-                    <div class="col-12 col-md-3 col-xl-2">
-                        <label class="form-label">Кто делал</label>
-                        <select class="form-select" name="created_by">
-                            <option value="">Все пользователи</option>
-                            {% for creator in creators %}
-                                <option value="{{ creator.id }}" {% if selected_creator_id == creator.id %}selected{% endif %}>
-                                    {{ creator.last_name }} {{ creator.first_name }}{% if not creator.last_name and not creator.first_name %}{{ creator.email }}{% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-6 col-xl-2">
-                        <label class="form-label">Проект</label>
-                        <select class="form-select" name="project">
-                            <option value="">Все проекты</option>
-                            {% for project in projects %}
-                                <option value="{{ project.id }}" {% if selected_project_id == project.id %}selected{% endif %}>
-                                    {% if project.full_code %}{{ project.full_code }}{% else %}{{ project }}{% endif %}
-                                </option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-6 col-xl-2">
-                        <label class="form-label">Поиск</label>
-                        <input type="text" class="form-control" name="q" value="{{ q }}" placeholder="№ или работы">
-                    </div>
-                    <div class="col-12 d-flex gap-2 justify-content-end mt-3">
-                        <a href="{% url 'statistics_app:dashboard' %}" class="btn btn-outline-secondary">Сброс</a>
-                        <button class="btn btn-primary" type="submit">
-                            <i class="bi bi-funnel me-1"></i>Показать
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </form>
-
-        <div class="row g-3 mb-3">
-            <div class="col-12 col-md-4">
-                <div class="card info-card sales-card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">Всего актов за весь период</h5>
-                        <div class="d-flex align-items-center">
-                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                                <i class="bi bi-collection"></i>
-                            </div>
-                            <div class="ps-3"><h6>{{ total_all_time }}</h6></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="card info-card revenue-card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">В текущей выборке</h5>
-                        <div class="d-flex align-items-center">
-                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                                <i class="bi bi-filter-square"></i>
-                            </div>
-                            <div class="ps-3">
-                                <h6>{{ totals.total }}</h6>
-                                <span class="text-muted small">С учётом выбранных фильтров</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-md-4">
-                <div class="card info-card customers-card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">Листов в выборке</h5>
-                        <div class="d-flex align-items-center">
-                            <div class="card-icon rounded-circle d-flex align-items-center justify-content-center">
-                                <i class="bi bi-layers"></i>
-                            </div>
-                            <div class="ps-3"><h6>{{ totals.sheets_total }}</h6></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
+    {% endif %}
+    <div {% if not selected_filters %}id="summary"{% endif %} class="st-cards">
+        <div class="st-panel">
+            <i class="bi bi-files"></i>Актов в выборке
+            <strong>{% if can_view and totals.total %}<a href="#records">{{ totals.total }}</a>{% else %}{{ totals.total }}{% endif %}</strong>
+            <small>Всего в системе · {{ total_all_time }}</small>
         </div>
-
-        <div class="row g-3">
-            <div class="col-12 col-xl-8">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">Кто сколько актов сделал</h5>
-                        <canvas id="actsByUserChart" height="130"></canvas>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-xl-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h5 class="card-title">Итого по пользователям</h5>
-                        <div class="table-responsive">
-                            <table class="table table-sm align-middle mb-0">
-                                <thead>
-                                <tr>
-                                    <th>Пользователь</th>
-                                    <th class="text-end">Актов</th>
-                                    <th class="text-end">Листов</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                {% for item in creator_stats %}
-                                    <tr>
-                                        <td>
-                                            <span class="d-inline-block rounded-circle me-2"
-                                                  style="width: 10px; height: 10px; background: {{ item.color }};"></span>
-                                            {{ item.label }}
-                                        </td>
-                                        <td class="text-end fw-semibold">{{ item.count }}</td>
-                                        <td class="text-end">{{ item.sheets_total }}</td>
-                                    </tr>
-                                {% empty %}
-                                    <tr><td colspan="3" class="text-center text-muted py-4">Нет данных.</td></tr>
-                                {% endfor %}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="st-panel">
+            <i class="bi bi-layers"></i>Листов приложений
+            <strong>{{ totals.sheets }}</strong>
+            <small>Без учёта числа экземпляров</small>
         </div>
-
-        <div class="card mt-3">
-            <div class="card-body">
-                <h5 class="card-title">
-                    Кто сколько создал по {% if period_group == "month" %}месяцам{% else %}дням{% endif %}
-                </h5>
-                <form method="get" class="row g-2 align-items-end mb-3">
-                    <input type="hidden" name="date_from" value="{{ date_from|date:'Y-m-d' }}">
-                    <input type="hidden" name="date_to" value="{{ date_to|date:'Y-m-d' }}">
-                    <input type="hidden" name="created_by" value="{{ selected_creator_id|default:'' }}">
-                    <input type="hidden" name="project" value="{{ selected_project_id|default:'' }}">
-                    <input type="hidden" name="q" value="{{ q }}">
-
-                    <div class="col-12 col-md-3 col-xl-2">
-                        <label class="form-label">Создано с</label>
-                        <input type="date" class="form-control" name="created_from" value="{{ created_from|date:'Y-m-d' }}">
-                    </div>
-                    <div class="col-12 col-md-3 col-xl-2">
-                        <label class="form-label">Создано по</label>
-                        <input type="date" class="form-control" name="created_to" value="{{ created_to|date:'Y-m-d' }}">
-                    </div>
-                    <div class="col-12 col-md-3 col-xl-2">
-                        <label class="form-label">Группировка</label>
-                        <select class="form-select" name="period_group">
-                            <option value="day" {% if period_group == "day" %}selected{% endif %}>По дням</option>
-                            <option value="month" {% if period_group == "month" %}selected{% endif %}>По месяцам</option>
-                        </select>
-                    </div>
-                    <div class="col-12 col-md-3 col-xl-2">
-                        <button class="btn btn-primary w-100" type="submit">
-                            <i class="bi bi-bar-chart-line me-1"></i>Показать
-                        </button>
-                    </div>
-                </form>
-                <div class="text-muted small mb-3">
-                    Считается по дате создания записи. Дата самого акта остаётся отдельным фильтром выше.
-                    В выбранном периоде создания: <strong>{{ activity_total }}</strong>
-                </div>
-                <canvas id="actsByPeriodChart" height="120"></canvas>
-            </div>
+        <div class="st-panel">
+            <i class="bi bi-check2-circle"></i>Финальных актов
+            <strong>{{ totals.final }}</strong>
+            <small>{% if totals.total %}{{ totals.percent }}% от выборки{% else %}Нет данных{% endif %}</small>
         </div>
+        <div class="st-panel">
+            <i class="bi bi-people"></i>Авторов
+            <strong>{{ author_count }}</strong>
+            <small>Проектов в выборке · {{ project_count }}</small>
+        </div>
+    </div>
+    {% if previous %}
+        <div class="st-compare">
+            <span>Предыдущий период
+                <a href="{% querystring created_from=previous.start|date:'Y-m-d' created_to=previous.end|date:'Y-m-d' page=None %}">
+                    {{ previous.start|date:"d.m.Y" }} — {{ previous.end|date:"d.m.Y" }}</a>
+            </span>
+            <span>Актов было <b>{{ previous.total }}</b> · изменение <b>{{ previous.change|stringformat:"+d" }}</b></span>
+            <span>Листов было <b>{{ previous.sheets }}</b> · изменение <b>{{ previous.sheets_change|stringformat:"+d" }}</b></span>
+        </div>
+    {% else %}
+        <p class="st-hint st-tip">Чтобы сравнить с предыдущим периодом такой же длины, выберите обе даты создания.</p>
+    {% endif %}
 
-        <div class="card mt-3">
-            <div class="card-body">
-                <h5 class="card-title">Последние акты в выборке</h5>
-                <div class="table-responsive">
-                    <table class="table table-sm table-striped align-middle">
-                        <thead>
-                        <tr>
-                            <th>№</th>
-                            <th>Дата</th>
-                            <th>Работы</th>
-                            <th>Кем</th>
-                        </tr>
-                        </thead>
+    {% if totals.total %}
+    <div id="activity" class="st-main">
+        <section class="st-panel">
+            <div class="st-head">
+                <h2>Создание актов</h2>
+                <span class="st-hint">{{ group_label }} · {{ range_start|date:"d.m.Y" }} — {{ range_end|date:"d.m.Y" }}</span>
+            </div>
+            <div class="st-plot"><canvas id="activity-chart" aria-label="Созданные акты по авторам и периодам" role="img"></canvas></div>
+            <details class="st-periods">
+                <summary>Показать по периодам · {{ periods|length }}</summary>
+                <div class="table-responsive st-scroll">
+                    <table class="table">
+                        <thead><tr><th>Период</th><th>Акты</th><th>Листы приложений</th></tr></thead>
                         <tbody>
-                        {% for act in recent_acts %}
-                            <tr>
-                                <td><a href="{% url 'acts_app:act_detail' act.uuid %}">{{ act.number }}</a></td>
-                                <td class="text-nowrap">{{ act.act_date|date:"d.m.Y" }}</td>
-                                <td>{{ act.work_name }}</td>
-                                <td>
-                                    {% if act.created_by %}
-                                        {{ act.created_by.last_name }} {{ act.created_by.first_name }}{% if not act.created_by.last_name and not act.created_by.first_name %}{{ act.created_by.email }}{% endif %}
-                                    {% else %}
-                                        <span class="text-muted">Не указан</span>
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% empty %}
-                            <tr><td colspan="4" class="text-center text-muted py-4">Нет данных.</td></tr>
+                        {% for item in periods %}
+                        <tr>
+                            <td>{{ item.label }}</td>
+                            <td><a href="{% querystring created_from=item.start created_to=item.end page=None %}#summary">{{ item.total }}</a></td>
+                            <td>{{ item.sheets }}</td>
+                        </tr>
                         {% endfor %}
                         </tbody>
                     </table>
                 </div>
+            </details>
+        </section>
+        <section class="st-panel st-status">
+            <h2>Статусы актов</h2>
+            <div class="st-bar" aria-hidden="true">
+                {% for value, label, count in statuses %}<span class="st-{{ value }}" style="flex: {{ count }}"></span>{% endfor %}
             </div>
+            {% for value, label, count in statuses %}
+                <a class="st-line" {% if count %}href="{% querystring status=value page=None %}#summary"{% endif %}>
+                    <span class="st-dot st-{{ value }}"></span>{{ label }}
+                    <b>{{ count }}</b><small>{% widthratio count totals.total 100 %}%</small>
+                </a>
+            {% endfor %}
+            <p class="st-hint">Статус отражает этап оформления в DocHelper. Подписание на бумаге здесь не учитывается.</p>
+        </section>
+    </div>
+
+    <section class="st-panel">
+        <h2>Особенности актов</h2>
+        <p class="st-hint">В каждой категории показано число актов. Один акт может попасть в несколько категорий.</p>
+        <div class="st-features">
+            {% for value, label, count in features %}
+            <a {% if count and not form.feature.value %}href="{% querystring feature=value page=None %}#summary"{% endif %} class="st-line">
+                {{ label }}<b>{{ count }}</b>{% if count and not form.feature.value %}<i class="bi bi-chevron-right"></i>{% endif %}
+            </a>
+            {% endfor %}
         </div>
     </section>
-
-    {{ user_chart|json_script:"acts-by-user-chart-data" }}
-    {{ period_chart|json_script:"acts-by-period-chart-data" }}
+    <div id="groups">
+        {% include "statistics_app/breakdown.html" with rows=authors title="Авторы" field="created_by" %}
+        <div id="projects">{% include "statistics_app/breakdown.html" with rows=projects title="Проекты" field="project" %}</div>
+        <div id="months">{% include "statistics_app/breakdown.html" with rows=work_months title="Месяцы работ" field="month" %}</div>
+    </div>
+    {% if can_view %}
+    <section class="st-panel" id="records">
+        <div class="st-head"><h2>Акты в выборке</h2><span class="st-hint">{{ page.start_index }}–{{ page.end_index }} из {{ totals.total }}</span></div>
+        <div class="table-responsive mt-3">
+            <table class="table align-middle registry-descriptions st-records">
+                <thead><tr><th>Акт</th><th>Создан</th><th>Автор</th><th>Проект</th><th>Работы</th><th>Статус</th><th>Листы</th></tr></thead>
+                <tbody>
+                {% for act in page %}
+                    <tr>
+                        <td data-label="Акт"><a href="{% url 'acts_app:act_detail' act.uuid %}">{{ act.number|default:"Без номера" }}</a><br>{{ act.act_date|date:"d.m.Y" }}</td>
+                        <td data-label="Создан">{{ act.created_at|date:"d.m.Y H:i" }}</td>
+                        <td data-label="Автор">{{ act.author_label }}</td>
+                        <td data-label="Проект">{% for project in act.projects.all %}{{ project.full_code }}{% if not forloop.last %}<br>{% endif %}{% empty %}—{% endfor %}</td>
+                        <td data-label="Работы">{{ act.work_name|default:"—" }}</td>
+                        <td data-label="Статус">{{ act.get_status_display }}</td>
+                        <td data-label="Листы">{{ act.sheets_total }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page.has_other_pages %}
+            <nav class="st-links mt-3" aria-label="Страницы актов">
+                {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}#records">Назад</a>{% endif %}
+                {{ page.number }} / {{ page.paginator.num_pages }}
+                {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}#records">Далее</a>{% endif %}
+            </nav>
+        {% endif %}
+    </section>
+    {% endif %}
+    {{ chart|json_script:"activity-data" }}
+    {% else %}
+    <div class="st-panel text-center"><h2>Актов по этим условиям нет</h2>
+        <a href="{% url 'statistics_app:dashboard' %}">Сбросить фильтры</a>
+    </div>
+    {% endif %}
+    {% endif %}
+</div>
 {% endblock %}
-
 {% block extra_js %}
-    <script src="{% static 'assets/vendor/chart.js/chart.umd.js' %}"></script>
-    {{ block.super }}
-    <script>
-        (function () {
-            const dataNode = document.getElementById("acts-by-user-chart-data");
-            const ctx = document.getElementById("actsByUserChart");
-            if (!dataNode || !ctx || typeof Chart === "undefined") return;
-
-            const chartData = JSON.parse(dataNode.textContent);
-            new Chart(ctx, {
-                type: "bar",
-                data: {
-                    labels: chartData.labels,
-                    datasets: chartData.datasets.map(function (dataset) {
-                        return {
-                            label: dataset.label,
-                            data: dataset.data,
-                            backgroundColor: dataset.backgroundColor,
-                            borderColor: dataset.borderColor,
-                            borderWidth: 1,
-                            borderRadius: 4
-                        };
-                    })
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: {display: false}
-                    },
-                    scales: {
-                        x: {stacked: false},
-                        y: {
-                            beginAtZero: true,
-                            ticks: {precision: 0}
-                        }
-                    }
-                }
-            });
-        })();
-
-        (function () {
-            const dataNode = document.getElementById("acts-by-period-chart-data");
-            const ctx = document.getElementById("actsByPeriodChart");
-            if (!dataNode || !ctx || typeof Chart === "undefined") return;
-
-            const chartData = JSON.parse(dataNode.textContent);
-            new Chart(ctx, {
-                type: "bar",
-                data: {
-                    labels: chartData.labels,
-                    datasets: chartData.datasets.map(function (dataset) {
-                        return {
-                            label: dataset.label,
-                            data: dataset.data,
-                            backgroundColor: dataset.backgroundColor,
-                            borderColor: dataset.borderColor,
-                            borderWidth: 1,
-                            borderRadius: 4
-                        };
-                    })
-                },
-                options: {
-                    responsive: true,
-                    plugins: {
-                        legend: {
-                            position: "bottom",
-                            labels: {boxWidth: 12}
-                        }
-                    },
-                    scales: {
-                        x: {stacked: true},
-                        y: {
-                            stacked: true,
-                            beginAtZero: true,
-                            ticks: {precision: 0}
-                        }
-                    }
-                }
-            });
-        })();
-    </script>
+    <script defer src="{% static 'assets/vendor/chart.js/chart.umd.js' %}"></script>
+    <script defer src="{% static 'assets/js/statistics.js' %}"></script>
 {% endblock %}

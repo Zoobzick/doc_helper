@@ -32,6 +32,13 @@ def _delete_approval_file(approval: Approval) -> None:
         approval.file.delete(save=False)
 
 
+def _filter_list(qs, params):
+    item = params.get("item", "")
+    if item.isascii() and item.isdigit() and len(item) <= 18:
+        qs = qs.filter(pk=int(item))
+    return _apply_search(qs, params.get("q", ""))
+
+
 def _apply_search(qs, q: str):
     """
     qs (QuerySet[Approval]) — базовый queryset
@@ -72,8 +79,7 @@ class ApprovalDoneListView(LoginRequiredMixin, PermissionRequiredMixin, ListView
             .select_related("project")
             .filter(status=Approval.Status.DONE)
         )
-        q = self.request.GET.get("q") or ""
-        return _apply_search(qs, q)
+        return _filter_list(qs, self.request.GET)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -174,8 +180,7 @@ class ApprovalPendingListView(LoginRequiredMixin, PermissionRequiredMixin, ListV
             .select_related("project")
             .filter(status=Approval.Status.PENDING)
         )
-        q = self.request.GET.get("q") or ""
-        return _apply_search(qs, q)
+        return _filter_list(qs, self.request.GET)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)

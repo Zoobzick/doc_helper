@@ -1,0 +1,48 @@
+<section class="st-panel">
+    <div class="st-head">
+        <h2>{{ title }}</h2>
+        <span class="st-hint">Групп · {% if field == "project" %}{{ project_page.paginator.count }}{% else %}{{ rows|length }}{% endif %}</span>
+    </div>
+    {% if field == "project" %}
+        <p class="st-hint">Акт с несколькими шифрами показан в каждом проекте. В общей сумме он учтён один раз.</p>
+    {% elif field == "month" %}
+        <p class="st-hint">Распределение по месяцу окончания работ или дате акта. Нажмите на месяц, чтобы увидеть его акты.</p>
+    {% else %}
+        <p class="st-hint">Автор — пользователь, который создал акт. Выберите имя, чтобы уточнить выборку.</p>
+    {% endif %}
+    <div class="table-responsive st-scroll">
+        <table class="table align-middle st-breakdown">
+            <thead>
+                <tr><th>{% if field == "project" %}Шифр{% elif field == "month" %}Месяц{% else %}Автор{% endif %}</th><th>Акты</th><th>Черновики</th><th>Созданы</th><th>Финальные</th><th>Доля финальных</th><th>Листы приложений</th></tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+                <tr>
+                    <td>
+                    {% if field == "project" %}
+                        <a href="{% querystring project=row.key page=None %}#summary">{{ row.label }}</a>
+                    {% elif field == "month" %}
+                        <a href="{% querystring date_from=row.key date_to=row.key page=None %}#summary">{{ row.label }}</a>
+                    {% else %}
+                        <a href="{% querystring created_by=row.key page=None %}#summary">{{ row.label }}</a>
+                    {% endif %}
+                    </td>
+                    <td data-label="Акты"><b>{{ row.total }}</b></td>
+                    <td data-label="Черновики">{{ row.draft }}</td>
+                    <td data-label="Созданы">{{ row.ready }}</td>
+                    <td data-label="Финальные">{{ row.final }}</td>
+                    <td data-label="Доля финальных"><progress max="{{ row.total }}" value="{{ row.final }}" aria-label="Доля финальных"></progress> {{ row.percent }}%</td>
+                    <td data-label="Листы приложений">{{ row.sheets }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if field == "project" and project_page.has_other_pages %}
+        <nav class="st-links mt-3" aria-label="Страницы проектов">
+            {% if project_page.has_previous %}<a href="{% querystring projects_page=project_page.previous_page_number %}#projects">Назад</a>{% endif %}
+            {{ project_page.number }} / {{ project_page.paginator.num_pages }}
+            {% if project_page.has_next %}<a href="{% querystring projects_page=project_page.next_page_number %}#projects">Далее</a>{% endif %}
+        </nav>
+    {% endif %}
+</section>

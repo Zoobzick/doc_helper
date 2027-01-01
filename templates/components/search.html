@@ -1,0 +1,19 @@
+<dialog id="dh-search" aria-label="Поиск по документам" data-url="{% url 'authapp:search' %}" data-user="{{ user.pk }}">
+    <div class="ds-input">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" autocomplete="off" spellcheck="false" autofocus maxlength="120"
+               aria-label="Номер, шифр, название или ФИО" aria-controls="ds-results"
+               placeholder="Номер, шифр, название или ФИО">
+        <button type="button" class="ds-close" aria-label="Закрыть поиск"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="ds-toolbar">
+        <button type="button" class="ds-back" hidden><i class="bi bi-arrow-left"></i> Все разделы</button>
+        <div class="ds-message" role="status" aria-live="polite"></div>
+        <button type="button" class="ds-forget" hidden>Очистить</button>
+    </div>
+    <div id="ds-results"></div>
+    <div class="ds-foot">
+        <span>↑ ↓ Выбор &nbsp; · &nbsp; Enter Открыть &nbsp; · &nbsp; Esc Закрыть</span>
+        <span><i class="bi bi-box-arrow-up-right"></i> В новой вкладке</span>
+    </div>
+</dialog>

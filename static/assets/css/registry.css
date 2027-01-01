@@ -42,10 +42,21 @@
 }
 #main .select2-selection__placeholder { color: var(--muted); }
 #main .select2-selection__arrow { height: calc(var(--control-height) - 2px); right: 6px; }
-#main .modal-content { border: 0; border-radius: 10px; }
-#main .modal-title { font-size: 1.1rem; font-weight: 600; }
+
+
+.registry-empty { margin: 16px 0 0; padding: 18px 12px; background: #f3f6fa; border-radius: 6px; color: var(--muted); text-align: center; }
+.registry-search { flex: 1 1 360px; min-width: 0; max-width: 800px; }
+.registry-search input { min-width: 0; }
+@media (max-width: 480px) {
+    .registry-search { flex-wrap: wrap; }
+    .registry-search input { flex-basis: 100%; }
+}
 
 /* Tables and pagination */
+#main .registry-descriptions td:not(:last-child) {
+    min-width: 8rem;
+    overflow-wrap: anywhere;
+}
 #main .table {
     --bs-table-color: var(--ink);
     --bs-table-border-color: var(--line);
@@ -129,15 +140,46 @@
 
 @media (max-width: 767.98px) {
     #main .section > .row { --bs-gutter-x: 1rem; }
-    #main .acts-table, #main .acts-table tbody { display: block; min-width: 0; }
+    #main :is(.acts-table, .registry-descriptions),
+    #main :is(.acts-table, .registry-descriptions) tbody { display: block; min-width: 0; }
     #main .acts-table colgroup { display: none; }
-    #main .acts-table thead {
+    #main :is(.acts-table, .registry-descriptions) thead {
         position: absolute;
         width: 1px;
         height: 1px;
         overflow: hidden;
         clip-path: inset(50%);
     }
+    #main .registry-descriptions tbody tr {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+    #main .registry-descriptions tr + tr {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+    }
+    #main .registry-descriptions tbody td[data-label] {
+        min-width: 0;
+        padding: 0;
+        border: 0;
+    }
+    #main .registry-descriptions td::before {
+        content: attr(data-label);
+        display: block;
+        font-size: .8rem;
+        font-weight: 400;
+        color: var(--muted);
+    }
+    #main .registry-descriptions td:last-child {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+    #main .registry-descriptions td:last-child::before { flex-basis: 100%; text-align: left; }
+    #main .registry-descriptions .btn-sm { min-width: 40px; min-height: 40px; }
     #main .acts-table tbody tr {
         display: grid;
         grid-template-columns: minmax(0,1fr) auto;

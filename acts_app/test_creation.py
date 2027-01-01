@@ -34,10 +34,76 @@ class ActCreationTests(TestCase):
         for name in ("AppendixBuilder", "generate_act_docx", "generate_and_save_registry_p3_docx"):
             self.stack.enter_context(patch("acts_app.views." + name))
 
+    def test_mix_copy_before_original_and_number_reuse(self):
+        data = {
+            **self.data, "mat-TOTAL_FORMS": "1", "mat-0-manual_name": "Бетон",
+            "mat-0-manual_doc_name": "Документ о качестве бетонной смеси заданного качества партии",
+            "mat-0-manual_doc_no": "B-1048", "mat-0-manual_doc_date": "2026-10-19",
+            "mat-0-concrete_volume_m3": "12", "mat-0-sheets_count": "1", "mat-0-paper_status": "copy",
+        }
+        search = reverse("acts_app:appendix_search")
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        self.assertContains(self.client.get(search, {"q": "B-1048"}), "Место оригинала не указано")
+        data.update({"number": "2", "mat-0-paper_status": "original"})
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        response = self.client.get(search, {"q": "B-1048"})
+        self.assertContains(response, "Оригинал в АОСР №2 от 21.10.2026")
+        data["number"] = "3"
+        self.assertContains(self.client.post(self.url, data), "Оригинал уже в АОСР №2")
+        self.assertEqual(Act.objects.count(), 2)
+        data["mat-0-manual_doc_date"] = "2026-10-20"
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        response = self.client.get(search, {"q": "B-1048"})
+        self.assertContains(response, "Оригинал в АОСР №2", count=1)
+        self.assertNotContains(response, "Оригинал в АОСР №3")
+
+        from acts_app.forms import ActMaterialFormSet
+
+        def change_mark(number, status):
+            act = Act.objects.get(number=number)
+            formset = ActMaterialFormSet({
+                **data, "mat-INITIAL_FORMS": "1", "mat-0-id": act.materials.get().pk,
+                "mat-0-manual_doc_date": "2026-10-19", "mat-0-paper_status": status,
+            }, instance=act, prefix="mat")
+            self.assertTrue(formset.is_valid(), formset.errors)
+            formset.save()
+
+        change_mark("2", "copy")
+        change_mark("1", "original")
+        self.assertContains(self.client.get(search, {"q": "B-1048"}), "Оригинал в АОСР №1")
+
     def test_new_form_is_not_draft(self):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, 200)
         self.assertFalse(response.context["form"]["is_draft"].value())
+
+    def test_only_concrete_sample_act_keeps_a_date_range(self):
+        from .services.date_format import fmt_date_range_g
+
+        data = {**self.data, "att-TOTAL_FORMS": "4", "att-0-doc_date_to": "2027-01-02"}
+        for i, title in enumerate((
+            "Акт об изготовлении контрольных образцов бетона",
+            "Протокол испытаний контрольных образцов бетона",
+            "Исполнительная схема",
+        ), 1):
+            data.update({
+                f"att-{i}-title": title, f"att-{i}-doc_no": str(i + 10),
+                f"att-{i}-doc_date": "2027-01-01", f"att-{i}-doc_date_to": "2027-01-02",
+                f"att-{i}-sheets_count": "1", f"att-{i}-original_state": "2",
+            })
+        self.assertEqual(self.client.post(self.url, data).status_code, 302)
+        row = Act.objects.get().attachments.get(doc_date_to__isnull=False)
+        self.assertEqual(row.doc_no, "11")
+        self.assertEqual(fmt_date_range_g(row.doc_date, row.doc_date_to), "01-02.01.2027г.")
+
+    def test_sample_act_dates_are_optional_at_end_and_chronological(self):
+        from .forms import ActAttachmentForm
+
+        fields = {"title": " АКТ  об изготовлении контрольных образцов бетона ",
+                  "doc_no": "42", "doc_date": "2027-01-02", "sheets_count": 1, "original_state": 2}
+        self.assertTrue(ActAttachmentForm(fields).is_valid())
+        form = ActAttachmentForm({**fields, "doc_date_to": "2027-01-01"})
+        self.assertIn("doc_date_to", form.errors)
 
     def test_create_defaults_to_ready_and_acknowledges_recovery(self):
         response = self.client.post(self.url, self.data)
