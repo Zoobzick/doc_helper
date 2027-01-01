@@ -5,6 +5,7 @@ from . import views
 app_name = "acts_app"
 
 urlpatterns = [
+    path("<uuid:uuid>/print/", views.ActPrintView.as_view(), name="act_print"),
     # список / создание
     path("", views.ActListView.as_view(), name="act_list"),
     path("create/", views.ActCreateView.as_view(), name="act_create"),

@@ -394,11 +394,7 @@ def get_act_docx_paths(act: Act) -> list[Path]:
     return [(month_dir / _safe_filename(code) / file_name) for code in project_codes]
 
 
-def generate_act_docx(act: Act, *, template_path: Optional[Path] = None) -> list[Path]:
-    """
-    Генерирует docx и сохраняет его в вычисленные пути (перезаписывает если существует).
-    Возвращает список путей.
-    """
+def render_act_docx(act: Act, *, template_path: Optional[Path] = None):
     try:
         validate_before_finalize(act)
     except ValidationError as exc:
@@ -427,7 +423,11 @@ def generate_act_docx(act: Act, *, template_path: Optional[Path] = None) -> list
     fix_exec_scheme_comma_in_document(doc)
     force_approvals_everywhere(doc, ctx.get("approvals", ""))
 
-    # путь с year/ в начале
+    return doc
+
+
+def generate_act_docx(act: Act, *, template_path: Optional[Path] = None) -> list[Path]:
+    doc = render_act_docx(act, template_path=template_path)
     paths = get_act_docx_paths(act)
 
     saved: list[Path] = []

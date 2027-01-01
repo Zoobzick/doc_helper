@@ -68,6 +68,8 @@ def _pick_registry_date(act: Act, registry: ActAttachment):
 
 
 def _registry_number_prefix(registry_type: str) -> str:
+    if registry_type == AttachmentType.APPROVALS_REGISTRY:
+        return "П-8"
     if registry_type == AttachmentType.MATERIALS_REGISTRY:
         return "П-3"
     return "Р"
@@ -469,6 +471,11 @@ def generate_registry_p3_docx_bytes(*, act: Act, registry: ActAttachment) -> byt
 
     doc = Document(str(template_path))
 
+    _fill_registry_header(doc, act, registry)
+    return _fill_material_table(doc, rows)
+
+
+def _fill_registry_header(doc, act, registry):
     proj = build_projects_text(act)
     mapping = {
         "project_line": (proj.get("project_line") or "").strip(),
@@ -477,7 +484,7 @@ def generate_registry_p3_docx_bytes(*, act: Act, registry: ActAttachment) -> byt
         "projects_full_code": ", ".join(
             [(getattr(p, "full_code", "") or "").strip() or str(p).strip() for p in act.projects.all().order_by("id")]
         ).strip() or "—",
-        "registry_name": (registry.doc_no or _registry_default_no(act=act, registry_type=AttachmentType.MATERIALS_REGISTRY)).strip(),
+        "registry_name": (registry.doc_no or _registry_default_no(act=act, registry_type=registry.type)).strip(),
         "registry_date": fmt_date_g(_pick_registry_date(act, registry)),
         "act_name": (act.number or "").strip(),
         "act_date": fmt_date_g(act.act_date),
@@ -485,6 +492,24 @@ def generate_registry_p3_docx_bytes(*, act: Act, registry: ActAttachment) -> byt
     mapping.update(_registry_signer_mapping(act))
     replace_tokens(doc, mapping)
 
+
+def render_registry_p8(act, registry, items):
+    doc = Document(str(Path(settings.DOCX_TEMPLATES_DIR) / "registry_approvals.docx"))
+    _fill_registry_header(doc, act, registry)
+    table = doc.tables[0]
+    if not items:
+        raise DocxRenderError("В реестре П-8 нет согласований.")
+    for _ in items[1:]:
+        _append_row_clone(table, template_row_idx=1)
+    for index, item in enumerate(items, 1):
+        label = item.label_override.strip() or item.approval.description.strip()
+        values = (str(index), label, str(item.sheets_count))
+        for cell, value in zip(table.rows[index].cells, values):
+            _set_cell_text_from_template(cell, value, template_cell=cell)
+    return doc
+
+
+def _fill_material_table(doc, rows):
     if not doc.tables:
         raise DocxRenderError("В шаблоне реестра П-3 не найдена таблица.")
     table = doc.tables[0]

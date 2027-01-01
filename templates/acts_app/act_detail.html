@@ -33,6 +33,12 @@
             </div>
             {% endif %}
             <div class="doc-actions" role="group" aria-label="Просмотр PDF">
+                <form id="act-print" method="post" action="{% url 'acts_app:act_print' act.uuid %}" target="_blank">
+                    {% csrf_token %}
+                    <button class="btn btn-primary" type="submit" title="Двусторонняя печать. АОСР × {{ act.copies_count }}, реестры × 2, паспорта и согласования × 1">
+                        <i class="bi bi-printer me-1"></i>Печать комплекта
+                    </button>
+                </form>
                 <button class="btn btn-outline-primary js-pdf-preview-btn" type="button"
                         data-preview-url="{{ pdf_preview_url }}"
                         data-preview-title="Акт №{{ act.number }} от {{ act.act_date|date:'d.m.Y' }}"
@@ -65,6 +71,8 @@
             </div>
         </div>
 
+        <div role="status" class="mb-2" id="act-print-status"></div>
+        <script defer src="{% static 'assets/js/act-print.js' %}"></script>
         {% include "includes/document_preview.html" only %}
 
         <div class="row g-3">

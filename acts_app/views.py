@@ -2817,6 +2817,30 @@ class ActDocxDownloadView(LoginRequiredMixin, PermissionRequiredMixin, View):
 
 
 @method_decorator(xframe_options_sameorigin, name="dispatch")
+class ActPrintView(LoginRequiredMixin, PermissionRequiredMixin, View):
+    permission_required = "acts_app.view_act"
+
+    def post(self, request, uuid):
+        import logging
+        from acts_app.services.print_bundle import build_print_bundle, MissingDocuments
+        from acts_app.services.appendix_builder import AppendixBuilderError
+
+        act = get_object_or_404(Act, uuid=uuid)
+        try:
+            pdf, sheets = build_print_bundle(act, request.POST.getlist("missing"))
+        except MissingDocuments as exc:
+            return JsonResponse({"missing": exc.args[0]}, status=409)
+        except (AppendixBuilderError, DocxRenderError) as exc:
+            return JsonResponse({"error": str(exc)}, status=422)
+        except Exception:
+            logging.getLogger(__name__).exception("Print bundle failed for %s", uuid)
+            return JsonResponse({"error": "Не удалось собрать комплект. Проверьте данные акта, подписантов и доступность LibreOffice."}, status=500)
+        response = FileResponse(pdf, content_type="application/pdf", filename=f"АОСР {act.number}.pdf")
+        response["Cache-Control"] = "private, no-store"
+        response["X-Print-Sheets"] = str(sheets)
+        return response
+
+
 class ActPdfPreviewView(LoginRequiredMixin, PermissionRequiredMixin, View):
     """
     PDF preview (inline) для страницы деталей.
