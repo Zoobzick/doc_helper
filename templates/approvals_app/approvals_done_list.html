@@ -95,10 +95,10 @@
                                             {% endif %}
 
                                             {% if perms.approvals_app.delete_approvals %}
-                                                <form method="post"
+                                                <form data-save method="post"
                                                       action="{% url 'approvals:delete' a.pk %}"
                                                       class="d-inline"
-                                                      onsubmit="return confirm('Точно удалить согласование?');">
+                                                      data-confirm="Удалить согласование?">
                                                     {% csrf_token %}
                                                     <button type="submit" class="btn btn-sm btn-outline-secondary ms-1"
                                                             title="Удалить">
@@ -156,7 +156,7 @@
             <div class="modal-dialog modal-dialog-centered modal-lg">
                 <div class="modal-content">
 
-                    <form method="post" action="{% url 'approvals:done' %}" enctype="multipart/form-data">
+                    <form data-save method="post" action="{% url 'approvals:done' %}" enctype="multipart/form-data">
                         {% csrf_token %}
 
                         <input type="hidden" name="pending_id" value="{{ pending_id|default:'' }}">

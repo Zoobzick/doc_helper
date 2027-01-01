@@ -7,7 +7,7 @@
 <h1>{% if editing %}Заявка № {{ editing.pk }}{% elif copy %}Новая заявка по образцу{% else %}Заявка на технику{% endif %}</h1>
 <a href="{% url 'transport:list' %}">Автотранспорт</a>
 </div>
-<form id="dispatch" method="post">
+<form data-save id="dispatch" method="post">
 {% csrf_token %}{{ form.version }}{{ machines.management_form }}
 {% if form.errors or machines.total_error_count %}
 <div role="alert" class="alert alert-danger">Проверьте заполнение заявки. {{ form.non_field_errors }}{{ form.version.errors }}{{ machines.non_form_errors }}</div>

@@ -94,7 +94,7 @@
                                 {% endif %}
                             </div>
 
-                                <form method="post"
+                                <form data-save method="post"
                                       action="{% if batch %}{% url 'documents:id_handover_batch_update_draft' batch.id %}{% else %}{% url 'documents:id_handover_create_draft' %}{% endif %}"
                                       id="batchMasterCreateForm"
                                       novalidate>
@@ -350,7 +350,7 @@
                                 {% if batch %}
                                     <div class="d-flex gap-2 flex-wrap">
                                         {% if user.is_superuser or perms.documents_app.change_documentbatch %}
-                                            <form method="post"
+                                            <form data-save method="post"
                                                   action="{% url 'documents:id_handover_batch_refresh_composition' batch.id %}"
                                                   class="d-inline">
                                                 {% csrf_token %}
@@ -491,7 +491,7 @@
                                                         {% endif %}
 
                                                         {% if user.is_superuser or perms.documents_app.change_documentbatch %}
-                                                            <form method="post"
+                                                            <form data-save method="post"
                                                                   action="{% url 'documents:id_handover_batch_refresh_project_composition' batch.id project.project_id %}"
                                                                   class="d-inline js-summary-action">
                                                                 {% csrf_token %}
@@ -513,10 +513,10 @@
                                                                 Добавить акт
                                                             </button>
 
-                                                            <form method="post"
+                                                            <form data-save method="post"
                                                                   action="{% url 'documents:id_handover_batch_remove_project' batch.id project.project_id %}"
                                                                   class="d-inline js-summary-action"
-                                                                  onsubmit="return confirm('Удалить шифр {{ project.project_code|escapejs }} и все его акты из комплекта? Ранее сформированные реестры этого шифра также будут удалены.');">
+                                                                  data-confirm="Удалить шифр {{ project.project_code }} и все его акты из комплекта? Ранее сформированные реестры этого шифра также будут удалены.">
                                                                 {% csrf_token %}
                                                                 <button type="submit"
                                                                         class="btn btn-outline-danger btn-sm"
@@ -569,7 +569,7 @@
                  aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-scrollable">
                     <div class="modal-content">
-                        <form method="post" action="{% url 'documents:id_handover_batch_add_manual_act' batch.id %}"
+                        <form data-save method="post" action="{% url 'documents:id_handover_batch_add_manual_act' batch.id %}"
                               id="addActForm">
                             {% csrf_token %}
 
@@ -1199,7 +1199,7 @@
                     console.error("Bootstrap Modal is not available");
                     openButtons.forEach(button => {
                         button.addEventListener("click", function () {
-                            alert("Не удалось открыть модальное окно: Bootstrap не инициализирован.");
+                            window.showDocToast("Не удалось открыть форму добавления акта. Сохраните изменения и обновите страницу.", "error");
                         });
                     });
                     return;

@@ -1,7 +1,6 @@
 {% load static %}
-<div class="doc-toast-zone" aria-live="polite" aria-atomic="true">
+<div class="doc-toast-zone">
   {% for message in messages %}
-    {% if forloop.counter <= 3 %}
       {% with tags=message.tags %}
         <div
           class="toast doc-toast doc-toast-{% if 'error' in tags %}error{% elif 'warning' in tags %}warning{% elif 'success' in tags %}success{% else %}info{% endif %} {{ tags }}"
@@ -29,20 +28,35 @@
           </div>
         </div>
       {% endwith %}
-    {% elif forloop.counter == 4 %}
-      <div class="toast doc-toast doc-toast-info" role="status" aria-live="polite" aria-atomic="true" data-bs-autohide="true" data-bs-delay="7000">
-        <div class="doc-toast-marker"></div>
-        <div class="doc-toast-body">
-          <div class="doc-toast-icon"><i class="bi bi-bell-fill"></i></div>
-          <div class="doc-toast-text">Есть ещё уведомления. Старые сообщения очищены, чтобы не мешать работе.</div>
-          <button type="button" class="btn-close doc-toast-close" data-bs-dismiss="toast" aria-label="Закрыть"></button>
-        </div>
-      </div>
-    {% endif %}
   {% endfor %}
 </div>
 
+<dialog id="doc-confirm" aria-labelledby="doc-confirm-title" aria-describedby="doc-confirm-text">
+  <h2 id="doc-confirm-title" class="h5"></h2>
+  <p id="doc-confirm-text"></p>
+  <div class="d-flex gap-2 justify-content-end flex-wrap">
+    <button type="button" class="btn btn-outline-secondary" autofocus>Отмена</button>
+    <button type="button" class="btn btn-primary"></button>
+  </div>
+</dialog>
+
 <style>
+  #doc-confirm {
+    width: min(430px, calc(100vw - 32px));
+    border: 0; border-radius: 12px; padding: 22px;
+    color: var(--ink, #1f2937); box-shadow: 0 15px 50px #10244038;
+  }
+  #doc-confirm::backdrop { background: rgba(16, 32, 55, .46); }
+  #doc-confirm-text { white-space: pre-line; overflow-wrap: anywhere; max-height: 52dvh; overflow: auto; }
+  [data-doc-busy] { pointer-events: none; opacity: .75; }
+  [data-doc-busy]::before {
+    content: ""; display: inline-block; width: .9em; height: .9em; vertical-align: -.05em;
+    margin-right: .4em; border: 2px solid currentColor; border-right-color: transparent;
+    border-radius: 50%; animation: spinner-border .8s linear infinite;
+  }
+  #main form[data-save] :is([aria-invalid=true],.doc-invalid) {
+    border-color: #b42318; box-shadow: 0 0 0 2px #b423181c;
+  }
   .doc-toast-zone {
     position: fixed;
     top: 76px;
@@ -52,11 +66,15 @@
     flex-direction: column;
     gap: 10px;
     width: min(380px, calc(100vw - 32px));
-    pointer-events: none;
+    pointer-events: auto;
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .doc-toast {
     position: relative;
+    flex: none;
     width: 100%;
     overflow: hidden;
     border: 1px solid rgba(22, 27, 34, 0.08);
@@ -126,16 +144,38 @@
 
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    if (!window.bootstrap || !bootstrap.Toast) {
-      return;
-    }
-
-    document.querySelectorAll(".doc-toast").forEach(function (toastEl, index) {
-      var toast = bootstrap.Toast.getOrCreateInstance(toastEl);
+    document.querySelectorAll(".doc-toast[data-bs-autohide]").forEach(function (toastEl, index) {
+      if (!window.bootstrap?.Toast) {
+        toastEl.classList.add("show");
+        toastEl.querySelector(".btn-close").onclick = () => toastEl.remove();
+        return;
+      }
+      const toast = bootstrap.Toast.getOrCreateInstance(toastEl);
+      toastEl.addEventListener("hidden.bs.toast", () => { toast.dispose(); toastEl.remove(); }, {once: true});
       window.setTimeout(function () {
         toast.show();
-      }, index * 140);
+      }, Math.min(index, 3) * 100);
     });
   });
 </script>
 <script src="{% static 'assets/js/doc-toasts.js' %}"></script>
+<script src="{% static 'assets/js/doc-feedback.js' %}"></script>
+<script>
+  // A missing static bundle must not turn a confirmation into an immediate deletion.
+  if (!window.docConfirm) {
+    document.addEventListener("submit", event => {
+      if (!event.target.hasAttribute("data-confirm")) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const message = "Не удалось открыть подтверждение. Действие отменено. Обновите страницу.";
+      if (window.showDocToast) window.showDocToast(message, "error");
+      else {
+        const notice = document.createElement("div");
+        notice.className = "alert alert-danger";
+        notice.setAttribute("role", "alert");
+        notice.textContent = message;
+        event.target.prepend(notice);
+      }
+    }, true);
+  }
+</script>

@@ -21,7 +21,7 @@
     <form method="post"
           action="{% url 'passports:passport_delete' p.id %}"
           class="d-inline ms-1"
-          onsubmit="return confirm('Удалить паспорт? Это действие необратимо.');">
+          data-confirm="Удалить паспорт? Это действие необратимо.">
         {% csrf_token %}
         <button type="submit"
                 class="btn btn-sm btn-outline-danger"

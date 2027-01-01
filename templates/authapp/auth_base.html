@@ -1,0 +1,42 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · DocHelper</title>
+  {% include 'components/icons.html' %}
+  <link rel="stylesheet" href="{% static 'assets/vendor/bootstrap-icons/bootstrap-icons.css' %}">
+  <link rel="stylesheet" href="{% static 'assets/css/auth.css' %}?v=3">
+</head>
+<body>
+  <main>
+    <div class="identity">
+      <img class="brand" src="{% static 'assets/img/dochelper-dark.svg' %}" width="258" height="48" alt="DocHelper">
+      <p>Исполнительная<br>документация</p>
+    </div>
+    <section aria-labelledby="title">
+      <div class="content">
+        {% block heading %}{% endblock %}
+        {% for message in auth_messages %}
+          <p class="notice{% if message.level_tag == 'success' %} success{% endif %}" role="alert">{{ message }}</p>
+        {% endfor %}
+        {% if form.non_field_errors %}<div class="notice" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+        {% block form %}{% endblock %}
+      </div>
+    </section>
+  </main>
+  <script>
+    document.querySelectorAll("[data-password]").forEach(button => {
+      const input = document.getElementById(button.getAttribute("aria-controls"));
+      button.hidden = false;
+      button.addEventListener("click", () => {
+        const reveal = input.type === "password";
+        input.type = reveal ? "text" : "password";
+        button.setAttribute("aria-label", reveal ? "Скрыть пароль" : "Показать пароль");
+        button.firstElementChild.className = reveal ? "bi bi-eye-slash" : "bi bi-eye";
+      });
+    });
+  </script>
+</body>
+</html>

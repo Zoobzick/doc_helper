@@ -1,0 +1,12 @@
+<div class="field">
+  <label for="{{ field.id_for_label }}">{{ caption|default:field.label }}</label>
+  <div class="input">
+    {{ field }}
+    {% if password %}
+      <button type="button" hidden data-password aria-controls="{{ field.id_for_label }}" aria-label="Показать пароль">
+        <i class="bi bi-eye" aria-hidden="true"></i>
+      </button>
+    {% endif %}
+  </div>
+  {{ field.errors }}
+</div>

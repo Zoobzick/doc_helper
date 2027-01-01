@@ -66,6 +66,7 @@
 
   {# ЕДИНАЯ КОЛОНКА: приказ + персона + должность (обрезка) #}
   <td>
+    {% if selection_error %}<div class="text-danger small" role="alert">{{ selection_error }}</div>{% endif %}
     {% if party.is_enabled and resolved.effective_authorization %}
       {% with a=resolved.effective_authorization %}
         {# приказ: только № + дата #}

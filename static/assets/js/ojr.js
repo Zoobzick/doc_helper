@@ -117,11 +117,17 @@
         found.filter(row => normalize(row.name) === name).forEach(row => selected.add(row.id));
         selection();
     };
-    actions.onsubmit = event => {
+    let accepted = false;
+    actions.onsubmit = async event => {
         const rows = found.filter(row => selected.has(row.id));
-        if (!rows.length || (rows.some(row => row.name !== rows[0].name) &&
-            !confirm("Выбраны разные работы. Указать общее наименование в форме акта?"))) {
+        if (!rows.length) return event.preventDefault();
+        if (!accepted && rows.some(row => row.name !== rows[0].name)) {
             event.preventDefault();
+            if (await window.docConfirm("Выбраны разные работы. Указать общее наименование в форме акта?", "Продолжить")) {
+                accepted = true;
+                try { actions.requestSubmit(event.submitter || undefined); }
+                finally { accepted = false; }
+            }
             return;
         }
         actions.elements.journal_ids.value = JSON.stringify([...selected]);
@@ -260,13 +266,13 @@
 
     const endpoint = (row, action) => new URL("../" + row.id + "/" + action + "/", form.action);
     async function remove(row) {
-        if (!confirm("Удалить запись за " + dateText(row.day) + "?\n" + row.name)) return;
+        if (!await window.docConfirm("Удалить запись за " + dateText(row.day) + "?\n" + row.name, "Удалить", true)) return;
         try {
             await post(endpoint(row, "delete"), new FormData(actions));
             entries.splice(entries.indexOf(row), 1);
             filter(page);
             feedback.textContent = "Удалена запись за " + dateText(row.day) + ".";
-        } catch (error) { alert(error.message); }
+        } catch (error) { window.showDocToast("Не удалось подтвердить удаление. Проверьте запись в журнале.", "error"); }
     }
 
     form.oninput = sync;

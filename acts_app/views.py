@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 import io
+import logging
 import re
 from pathlib import Path
 import shutil
@@ -9,6 +10,7 @@ import subprocess
 import zipfile
 from dataclasses import dataclass
 
+from django.core.exceptions import ValidationError
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
@@ -1197,8 +1199,9 @@ class AookRebuildFilesView(LoginRequiredMixin, PermissionRequiredMixin, View):
         aook = get_object_or_404(Aook, uuid=uuid)
         try:
             generate_and_save_aook_files(aook)
-        except Exception as exc:
-            messages.error(request, f"Не удалось пересобрать файлы АООК: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Сбой при сборке АООК")
+            messages.error(request, "Не удалось пересобрать файлы АООК. Проверьте состав и повторите сборку.")
         else:
             messages.success(request, "Файлы АООК пересобраны.")
         return redirect("acts_app:aook_detail", uuid=str(aook.uuid))
@@ -2568,17 +2571,21 @@ class ActPartyChooseAuthorizationView(LoginRequiredMixin, PermissionRequiredMixi
                 {"party": party, "resolved": resolved, "organizations": list(_organizations_qs())},
             )
 
+        selection_error = ""
         try:
             choose_authorization_for_party(party=party, authorization_id=int(auth_id_raw))
-        except Exception as e:
-            messages.error(request, str(e))
+        except ValidationError as exc:
+            selection_error = " ".join(exc.messages)
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка выбора полномочия")
+            selection_error = "Не удалось подтвердить выбор. Проверьте полномочия подписанта."
 
         party.refresh_from_db()
         resolved = resolve_party(party, party.act.act_date)
         return render(
             request,
             "acts_app/partials/act_party_row.html",
-            {"party": party, "resolved": resolved, "organizations": list(_organizations_qs())},
+            {"party": party, "resolved": resolved, "selection_error": selection_error, "organizations": list(_organizations_qs())},
         )
 
 
@@ -2821,7 +2828,6 @@ class ActPrintView(LoginRequiredMixin, PermissionRequiredMixin, View):
     permission_required = "acts_app.view_act"
 
     def post(self, request, uuid):
-        import logging
         from acts_app.services.print_bundle import build_print_bundle, MissingDocuments
         from acts_app.services.appendix_builder import AppendixBuilderError
 

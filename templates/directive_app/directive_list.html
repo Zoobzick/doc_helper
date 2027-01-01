@@ -128,7 +128,7 @@
                                                 <form method="post"
                                                       action="{% url 'directive_app:directive_delete' uuid=d.uuid %}"
                                                       class="d-inline ms-1"
-                                                      onsubmit="return confirm('Удалить приказ? Файл и все полномочия по нему будут удалены.');">
+                                                      data-confirm="Удалить приказ? Файл и все полномочия по нему будут удалены.">
                                                     {% csrf_token %}
                                                     <button type="submit"
                                                             class="btn btn-sm btn-outline-danger"

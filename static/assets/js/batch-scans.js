@@ -184,10 +184,10 @@
         cancelCurrent();
         controls();
     });
-    byId("clear")?.addEventListener("click", () => {
+    byId("clear")?.addEventListener("click", async () => {
         if (queue.some(item => item.state === "saved" || item.confirmId || item.cleanupId)) {
             if (queue.some(item => item.state === "waiting" || item.state === "error") &&
-                !window.confirm("Очередь сбросится. Сохранённые сканы останутся в комплекте. Обновить страницу?")) return;
+                !await window.docConfirm("Очередь сбросится. Сохранённые сканы останутся в комплекте. Обновить страницу?", "Обновить")) return;
             window.location.reload();
             return;
         }
@@ -298,7 +298,7 @@
         }
     }
     root.querySelectorAll(".js-scan-delete").forEach(button => button.addEventListener("click", async () => {
-        if (!window.confirm("Удалить этот скан и его файл из хранилища?")) return;
+        if (!await window.docConfirm("Удалить этот скан и его файл из хранилища?", "Удалить", true)) return;
         button.disabled = true;
         try { await api(button.dataset.url); window.location.reload(); }
         catch (error) { status.textContent = error.message; button.disabled = false; }

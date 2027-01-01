@@ -266,7 +266,7 @@
                                         <form method="post"
                                               action="{% url 'acts_app:aook_delete' aook.uuid %}"
                                               class="d-inline"
-                                              onsubmit="return confirm('Удалить АООК №{{ aook.number|escapejs }}? Это действие нельзя отменить.');">
+                                              data-confirm="Удалить АООК №{{ aook.number }}? Это действие нельзя отменить.">
                                             {% csrf_token %}
                                             <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                             <button type="submit"
@@ -420,7 +420,7 @@
                                     <form method="post"
                                           action="{% url 'acts_app:act_delete' act.uuid %}"
                                           class="d-inline"
-                                          onsubmit="return confirm('Удалить акт №{{ act.number|escapejs }}? Это действие нельзя отменить.');">
+                                          data-confirm="Удалить акт №{{ act.number }}? Это действие нельзя отменить.">
                                         {% csrf_token %}
                                         <input type="hidden" name="next" value="{{ request.get_full_path }}">
                                         <button type="submit"

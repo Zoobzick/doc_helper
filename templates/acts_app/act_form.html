@@ -44,7 +44,7 @@
     </div>
 
     <section class="section document-workspace">
-        <form method="post" enctype="multipart/form-data" id="act-form" novalidate
+        <form data-save method="post" enctype="multipart/form-data" id="act-form" novalidate
               data-recovery-key="act-create-v1:{{ request.user.pk }}" data-mode="{{ mode }}"
               data-bound="{% if form.is_bound %}1{% else %}0{% endif %}"
               {% if duplicate_highlight %}data-duplicate-highlight="1"{% endif %}>

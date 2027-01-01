@@ -35,7 +35,6 @@
         close.type = "button";
         close.className = "btn-close doc-toast-close";
         close.setAttribute("aria-label", "Закрыть");
-        close.addEventListener("click", () => toast.remove());
         body.append(icon, text, close);
         toast.append(marker, body);
         zone.append(toast);
@@ -44,10 +43,11 @@
         if (window.bootstrap?.Toast) {
             const instance = window.bootstrap.Toast.getOrCreateInstance(toast, {autohide: !persistent, delay});
             toast.addEventListener("hidden.bs.toast", () => { instance.dispose(); toast.remove(); }, {once: true});
-            close.addEventListener("click", () => instance.dispose(), {once: true});
+            close.addEventListener("click", () => instance.hide());
             if (input) toast.addEventListener("shown.bs.toast", () => { input.focus(); input.select(); }, {once: true});
             instance.show();
         } else {
+            close.addEventListener("click", () => toast.remove());
             toast.classList.add("show");
             if (!persistent) window.setTimeout(() => toast.remove(), delay);
             if (input) { input.focus(); input.select(); }

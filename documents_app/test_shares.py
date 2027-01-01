@@ -51,7 +51,7 @@ class ScanShareTests(TestCase):
         self.batch.save()
         later = self.make_scan(name="Later.zip")
         response = self.guest.get(reverse("documents:scan_share", args=[share.pk]))
-        self.assertContains(response, "Doc-helper облако")
+        self.assertContains(response, "DocHelper облако")
         self.assertContains(response, "Комплект октября")
         self.assertContains(response, "10.2026")
         self.assertNotContains(response, "Changed later")

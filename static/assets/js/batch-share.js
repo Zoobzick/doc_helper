@@ -25,8 +25,8 @@
                 } catch (_) {
                     window.showDocToast("Браузер не разрешил копирование. Скопируйте ссылку из поля в этом уведомлении. Доступ — 7 дней.", "warning", {copyValue: data.url});
                 }
-            } catch (error) {
-                window.showDocToast(error.message, "error");
+            } catch {
+                window.showDocToast("Нет ответа сервера. Проверьте, появилась ли ссылка на сканы, прежде чем создавать новую.", "error");
             } finally {
                 busy = false;
                 button.disabled = false;

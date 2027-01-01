@@ -68,7 +68,8 @@ body.dh-shell {
     font-size: 1.17rem;
     font-weight: 650;
 }
-.dh-brand img { padding: 3px; object-fit: contain; }
+.dh-brand { letter-spacing: -.04em; font-weight: 700; }
+.dh-brand img { object-fit: contain; }
 .dh-user, .dh-header .toggle-sidebar-btn {
     border: 0;
     background: transparent;
@@ -175,6 +176,6 @@ body.dh-shell {
     .dh-username { display: none; }
     .dh-shell #main { padding: 14px 10px; }
     .dh-header { padding: 0 6px; gap: 4px; }
-    .dh-brand { gap: 4px; }
+    .dh-brand img { width: min(43vw, 150px); height: auto; }
     .dh-user { gap: 4px; }
 }

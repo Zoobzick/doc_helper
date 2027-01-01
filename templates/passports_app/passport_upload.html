@@ -34,7 +34,7 @@
                 {% include "passports_app/upload_queue.html" %}
                 <div class="row">
                     <div class="col-12 col-lg-6">
-                        <form method="post" enctype="multipart/form-data" id="passportForm">
+                        <form data-save method="post" enctype="multipart/form-data" id="passportForm">
                             {% csrf_token %}
 
                             <div class="d-none">
@@ -268,10 +268,10 @@
       }
     }
 
-    bindDocumentPicker(dropZone, document.getElementById("passport-picker"), files => {
+    bindDocumentPicker(dropZone, document.getElementById("passport-picker"), async files => {
       const single = files.length === 1 && /\.(pdf|psd|xlsx|docx)$/i.test(files[0].name) && files[0].size;
       if (fileInput.files.length) {
-        if (!confirm("Заменить выбранный паспорт? Несохранённые реквизиты будут сброшены.")) return;
+        if (!await window.docConfirm("Заменить выбранный паспорт? Несохранённые реквизиты будут сброшены.", "Заменить")) return;
         resetSingle();
       }
       if (!single || queue.hasPending()) {

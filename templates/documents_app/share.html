@@ -2,14 +2,15 @@
 <!doctype html>
 <html lang="ru">
 <head>
+{% include 'components/icons.html' %}
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
-<title>Doc-helper облако — Сканы ИД</title>
+<title>DocHelper облако — Сканы ИД</title>
 <link rel="stylesheet" href="{% static 'assets/vendor/bootstrap-icons/bootstrap-icons.css' %}">
 <link rel="stylesheet" href="{% static 'assets/css/scan-share.css' %}">
 </head>
 <body>
-<header class="cloud-header"><div class="header-inner"><div class="brand"><img src="{% static 'assets/img/logo.png' %}" alt="" width="32" height="32">Doc Helper <small>облако</small></div><span class="muted">Обмен документацией</span></div></header>
+<header class="cloud-header"><div class="header-inner"><div class="brand"><img src="{% static 'assets/img/dochelper-full.svg' %}" width="172" height="32" alt="DocHelper"> <small>облако</small></div><span class="muted">Обмен документацией</span></div></header>
 <main class="cloud-layout{% if unavailable %} unavailable{% endif %}">
 {% if unavailable %}
 <section class="panel hero"><div class="eyebrow">Общий доступ</div><h1>{{ unavailable }}</h1><p class="muted">{{ explanation }}</p></section>
@@ -41,5 +42,5 @@
 <section class="panel help"><i class="bi bi-info-circle" aria-hidden="true"></i><div><h2>Возникли вопросы?</h2><p>Если ссылка недоступна или возникает ошибка при скачивании, обратитесь к отправителю.</p></div></section>
 </aside>
 {% endif %}
-</main><footer>Doc-helper облако · Обмен исполнительной документацией</footer>
+</main><footer>DocHelper облако · Обмен исполнительной документацией</footer>
 </body></html>

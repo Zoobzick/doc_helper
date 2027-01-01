@@ -45,7 +45,7 @@
         <div><strong>Дата:</strong> {{ directive.date|date:"d.m.Y" }}</div>
       </div>
 
-      <form method="post" class="row g-3">
+      <form data-save method="post" class="row g-3">
         {% csrf_token %}
 
         <!-- Организация -->

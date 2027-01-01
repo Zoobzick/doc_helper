@@ -199,7 +199,7 @@
                                     <form method="post"
                                           action="{% url 'documents:id_handover_batch_remove_act' batch.id row.action_batch_act_id %}"
                                           class="d-inline js-project-review-action-form project-review-action-danger"
-                                          onsubmit="return confirm('Убрать этот акт из шифра?');">
+                                          data-confirm="Убрать этот акт из шифра?">
                                         {% csrf_token %}
                                         <input type="hidden" name="return_to" value="project_review">
                                         <button type="submit"

@@ -43,7 +43,7 @@
                                         <div id="pdfFormBlock"
                                              class="{% if form.errors %}{% else %}d-none{% endif %}">
 
-                                            <form method="post" action="{% url 'projects:project_create_save' %}"
+                                            <form data-save method="post" action="{% url 'projects:project_create_save' %}"
                                                   class="row g-3" id="projectForm">
                                                 {% csrf_token %}
 
@@ -429,7 +429,7 @@
                 const file = files[0];
                 const archive = /\.zip$/i.test(file.name);
                 if (!pdfPane.hidden && !pdfFormBlock.classList.contains("d-none") &&
-                    !confirm("Заменить файл и сбросить несохранённые данные проекта?")) return;
+                    !await window.docConfirm("Заменить файл и сбросить несохранённые данные проекта?", "Заменить")) return;
                 error.textContent = "";
                 zipReset();
                 pdfPane.hidden = archive;

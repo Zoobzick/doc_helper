@@ -16,8 +16,15 @@
     const dirty = () => !submitting && snapshot() !== baseline;
     forms.push(dirty);
     form.addEventListener('submit', () => { submitting = true; });
-    drawer.addEventListener('hide.bs.offcanvas', event => {
-      if (dirty() && !window.confirm('Изменения не сохранены. Закрыть без сохранения?')) event.preventDefault();
+    let discard = false;
+    drawer.addEventListener('hide.bs.offcanvas', async event => {
+      if (discard || !dirty()) return;
+      event.preventDefault();
+      if (await window.docConfirm('Изменения не сохранены. Закрыть без сохранения?', 'Закрыть без сохранения')) {
+        discard = true;
+        bootstrap.Offcanvas.getOrCreateInstance(drawer).hide();
+        discard = false;
+      }
     });
     drawer.addEventListener('hidden.bs.offcanvas', () => { form.reset(); baseline = snapshot(); });
     if (drawer.dataset.errors === '1' && window.bootstrap) bootstrap.Offcanvas.getOrCreateInstance(drawer).show();

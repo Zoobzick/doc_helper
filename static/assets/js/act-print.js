@@ -20,7 +20,7 @@
                 missing = (await response.json()).missing;
                 const message = "Нет доступного PDF для следующих позиций\n\n" +
                     missing.join("\n") + "\n\nПечатать без них?";
-                if (!window.confirm(message)) {
+                if (!await window.docConfirm(message, "Печатать без них")) {
                     status.textContent = "Печать отменена.";
                     return;
                 }

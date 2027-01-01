@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<title>DocHelper</title>
+<defs>
+<linearGradient id="blue" x1="0" y1="0" x2="0.65" y2="1">
+<stop stop-color="#2279FA"/>
+<stop offset="1" stop-color="#0D4AC0"/>
+</linearGradient>
+<linearGradient id="fold" x1="0" y1="0" x2="0.65" y2="1">
+<stop stop-color="#29D6D9"/>
+<stop offset="1" stop-color="#0099BF"/>
+</linearGradient>
+</defs>
+<path fill="url(#blue)" d="M5 41V8Q5 3 10 3H30A29 29 0 0 1 30 61H5V48H30A16 16 0 0 0 30 16H18V28Z"/>
+<path fill="url(#fold)" d="M5 61V48L27 26Q29 24 29 27V37Q29 48 18 48Q5 48 5 61Z"/>
+</svg>

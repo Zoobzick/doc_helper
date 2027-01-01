@@ -3,7 +3,7 @@
 <link rel="stylesheet" href="{% static 'assets/css/transport_form.css' %}">
 <div class="pagetitle"><h1>{% if object.pk %}Заявка № {{ object.pk }} — редактирование{% else %}Новая заявка на автотранспорт{% endif %}</h1></div>
 <p class="text-muted">У каждой позиции — свой срок и смена. Общие данные запоминаются для следующих заявок.</p>
-<form method="post" id="transport-form" data-start-step="{{ start_step|default:1 }}" novalidate>{% csrf_token %}{{ form.version }}{{ items.management_form }}
+<form data-save method="post" id="transport-form" data-start-step="{{ start_step|default:1 }}" novalidate>{% csrf_token %}{{ form.version }}{{ items.management_form }}
 {% if form.errors or items.errors or items.non_form_errors %}<div class="alert alert-danger" role="alert">Проверьте поля заявки. {{ form.non_field_errors }}{{ items.non_form_errors }}</div>{% endif %}
 <div class="d-flex gap-2 mb-3"><button type="button" class="btn btn-outline-primary step-button" data-step="1">1. Общие данные</button><button type="button" class="btn btn-outline-primary step-button" data-step="2">2. Транспорт</button></div>
 <p class="small text-muted"><span class="transport-required" aria-hidden="true">*</span> — обязательные поля</p>

@@ -466,6 +466,8 @@
                     form.addEventListener("submit", async function (event) {
                         event.preventDefault();
 
+                        if (contentRoot.getAttribute("aria-busy") === "true") return;
+                        contentRoot.setAttribute("aria-busy", "true");
                         contentRoot.classList.add("project-review-loading");
 
                         try {
@@ -499,10 +501,11 @@
                         } catch (error) {
                             const notice = document.getElementById("review-feedback");
                             notice.className = "alert alert-danger py-2";
-                            notice.textContent = error.message || "Не удалось обновить состав шифра.";
+                            notice.textContent = error instanceof TypeError ? "Нет ответа сервера. Проверьте состав шифра перед повтором." : error.message;
                             notice.hidden = false;
                             notice.scrollIntoView({block: "center"});
                         } finally {
+                            contentRoot.removeAttribute("aria-busy");
                             contentRoot.classList.remove("project-review-loading");
                         }
                     });

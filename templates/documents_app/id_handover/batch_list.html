@@ -133,7 +133,7 @@
                                         <form method="post"
                                               action="{% url 'documents:id_handover_batch_delete' batch.id %}"
                                               class="d-inline"
-                                              onsubmit="return confirm('Удалить комплект? Это действие нельзя отменить.');">
+                                              data-confirm="Удалить комплект? Это действие нельзя отменить.">
                                             {% csrf_token %}
                                             <button type="submit" class="btn btn-outline-danger btn-sm">
                                                 <i class="bi bi-trash me-1"></i>

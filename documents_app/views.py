@@ -1,6 +1,7 @@
 ﻿from __future__ import annotations
 
 import io
+import logging
 import mimetypes
 import re
 import zipfile
@@ -1012,7 +1013,7 @@ class BatchAttachmentUploadView(LoginRequiredMixin, PermissionRequiredMixin, Vie
         form = BatchAttachmentUploadForm(request.POST, request.FILES)
 
         if not form.is_valid():
-            messages.error(request, form.errors.as_text())
+            messages.error(request, " ".join(message for errors in form.errors.values() for message in errors))
             return redirect("documents:id_handover_batch_detail", batch_id=batch.id)
 
         attachment_type = form.cleaned_data["attachment_type"]
@@ -1413,11 +1414,10 @@ class DocumentBatchCreateDraftView(LoginRequiredMixin, PermissionRequiredMixin, 
             batch = composer.create_batch()
         except DocumentBatchComposerValidationError as exc:
             form.add_error(None, str(exc))
-            messages.error(request, f"Комплект не создан: {exc}")
             return self._render_invalid_form(form=form)
-        except Exception as exc:
-            form.add_error(None, f"Внутренняя ошибка создания комплекта: {exc}")
-            messages.error(request, f"Ошибка создания комплекта: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка создания комплекта")
+            form.add_error(None, "Ошибка создания комплекта. Проверьте результат перед повтором.")
             return self._render_invalid_form(form=form)
 
         messages.success(request, "Черновик комплекта успешно создан.")
@@ -1510,11 +1510,10 @@ class DocumentBatchUpdateDraftView(LoginRequiredMixin, PermissionRequiredMixin, 
 
         except DocumentBatchComposerValidationError as exc:
             form.add_error(None, str(exc))
-            messages.error(request, f"Не удалось обновить параметры комплекта: {exc}")
             return self._render_invalid_form(batch=batch, form=form)
-        except Exception as exc:
-            form.add_error(None, f"Внутренняя ошибка обновления комплекта: {exc}")
-            messages.error(request, f"Ошибка обновления комплекта: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка обновления комплекта")
+            form.add_error(None, "Ошибка обновления комплекта. Проверьте результат перед повтором.")
             return self._render_invalid_form(batch=batch, form=form)
 
         messages.success(
@@ -1592,8 +1591,9 @@ class DocumentBatchRefreshCompositionView(LoginRequiredMixin, PermissionRequired
             return redirect(
                 f"{reverse('documents:id_handover_batch_master', kwargs={'batch_id': batch.id})}?step=2"
             )
-        except Exception as exc:
-            messages.error(request, f"Ошибка обновления состава комплекта: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка обновления состава комплекта")
+            messages.error(request, "Ошибка обновления состава комплекта. Проверьте результат перед повтором.")
             return redirect(
                 f"{reverse('documents:id_handover_batch_master', kwargs={'batch_id': batch.id})}?step=2"
             )
@@ -1818,8 +1818,9 @@ class DocumentBatchRefreshProjectCompositionView(LoginRequiredMixin, PermissionR
             return redirect(
                 f"{reverse('documents:id_handover_batch_master', kwargs={'batch_id': batch.id})}?step=2"
             )
-        except Exception as exc:
-            messages.error(request, f"Ошибка обновления шифра: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка обновления шифра")
+            messages.error(request, "Ошибка обновления шифра. Проверьте результат перед повтором.")
             return redirect(
                 f"{reverse('documents:id_handover_batch_master', kwargs={'batch_id': batch.id})}?step=2"
             )
@@ -2195,8 +2196,9 @@ class DocumentBatchProjectMarkReviewedView(LoginRequiredMixin, PermissionRequire
                 project_id=project_id,
                 template_path=Path(settings.XLSX_TEMPLATES_DIR) / "id_handover_registry.xlsx",
             )
-        except Exception as exc:
-            messages.error(request, f"Не удалось сформировать PDF реестра: {exc}. Повторите проверку.")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка формирования PDF реестра")
+            messages.error(request, "Не удалось сформировать PDF реестра. Повторите проверку шифра.")
             return redirect(
                 "documents:id_handover_batch_project_review",
                 batch_id=batch.id,
@@ -2450,8 +2452,9 @@ class DocumentBatchAddManualActView(DocumentBatchStep2BaseActionView):
         except DocumentBatchEditingValidationError as exc:
             messages.error(request, f"Не удалось добавить акт: {exc}")
             return self.redirect_to_master(batch=batch, step=2, fragment=f"project-{project_id}")
-        except Exception as exc:
-            messages.error(request, f"Ошибка добавления акта: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка добавления акта")
+            messages.error(request, "Ошибка добавления акта. Проверьте результат перед повтором.")
             return self.redirect_to_master(batch=batch, step=2, fragment=f"project-{project_id}")
 
         messages.success(
@@ -2475,9 +2478,9 @@ class DocumentBatchMoveActUpView(DocumentBatchStep2BaseActionView):
         return_to_project_review = (request.POST.get("return_to") or "").strip() == "project_review"
 
         if batch_act.order <= 1:
-            messages.info(request, "Этот акт уже находится на первом месте в проекте.")
             if wants_partial:
                 return self.render_project_review_partial(request=request, batch=batch, project_id=project_id)
+            messages.info(request, "Этот акт уже находится на первом месте в проекте.")
             if return_to_project_review:
                 return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fragment)
             return self.redirect_to_master(batch=batch, step=2, fragment=fragment)
@@ -2497,23 +2500,24 @@ class DocumentBatchMoveActUpView(DocumentBatchStep2BaseActionView):
             self.rebuild_preview_snapshot(batch=batch)
             self.refresh_generated_documents_actuality(batch=batch)
         except DocumentBatchEditingValidationError as exc:
-            messages.error(request, f"Не удалось переместить акт вверх: {exc}")
             if wants_partial:
                 return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+            messages.error(request, f"Не удалось переместить акт вверх: {exc}")
             if return_to_project_review:
                 return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fragment)
             return self.redirect_to_master(batch=batch, step=2, fragment=fragment)
-        except Exception as exc:
-            messages.error(request, f"Ошибка перемещения акта вверх: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка перемещения акта вверх")
             if wants_partial:
-                return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+                return JsonResponse({"ok": False, "error": "Ошибка перемещения акта вверх. Проверьте результат перед повтором."}, status=500)
+            messages.error(request, "Ошибка перемещения акта вверх. Проверьте результат перед повтором.")
             if return_to_project_review:
                 return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fragment)
             return self.redirect_to_master(batch=batch, step=2, fragment=fragment)
 
-        messages.success(request, "Акт перемещён вверх.")
         if wants_partial:
             return self.render_project_review_partial(request=request, batch=batch, project_id=project_id)
+        messages.success(request, "Акт перемещён вверх.")
         if return_to_project_review:
             return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fragment)
         return self.redirect_to_master(batch=batch, step=2, fragment=fragment)
@@ -2534,9 +2538,9 @@ class DocumentBatchMoveActDownView(DocumentBatchStep2BaseActionView):
         ).count()
 
         if batch_act.order >= project_items_count:
-            messages.info(request, "Этот акт уже находится на последнем месте в проекте.")
             if wants_partial:
                 return self.render_project_review_partial(request=request, batch=batch, project_id=project_id)
+            messages.info(request, "Этот акт уже находится на последнем месте в проекте.")
             if return_to_project_review:
                 return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fragment)
             return self.redirect_to_master(batch=batch, step=2, fragment=fragment)
@@ -2556,23 +2560,24 @@ class DocumentBatchMoveActDownView(DocumentBatchStep2BaseActionView):
             self.rebuild_preview_snapshot(batch=batch)
             self.refresh_generated_documents_actuality(batch=batch)
         except DocumentBatchEditingValidationError as exc:
-            messages.error(request, f"Не удалось переместить акт вниз: {exc}")
             if wants_partial:
                 return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+            messages.error(request, f"Не удалось переместить акт вниз: {exc}")
             if return_to_project_review:
                 return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fragment)
             return self.redirect_to_master(batch=batch, step=2, fragment=fragment)
-        except Exception as exc:
-            messages.error(request, f"Ошибка перемещения акта вниз: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка перемещения акта вниз")
             if wants_partial:
-                return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+                return JsonResponse({"ok": False, "error": "Ошибка перемещения акта вниз. Проверьте результат перед повтором."}, status=500)
+            messages.error(request, "Ошибка перемещения акта вниз. Проверьте результат перед повтором.")
             if return_to_project_review:
                 return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fragment)
             return self.redirect_to_master(batch=batch, step=2, fragment=fragment)
 
-        messages.success(request, "Акт перемещён вниз.")
         if wants_partial:
             return self.render_project_review_partial(request=request, batch=batch, project_id=project_id)
+        messages.success(request, "Акт перемещён вниз.")
         if return_to_project_review:
             return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fragment)
         return self.redirect_to_master(batch=batch, step=2, fragment=fragment)
@@ -2602,27 +2607,28 @@ class DocumentBatchRemoveActView(DocumentBatchStep2BaseActionView):
             self.rebuild_preview_snapshot(batch=batch)
             self.refresh_generated_documents_actuality(batch=batch)
         except DocumentBatchEditingValidationError as exc:
-            messages.error(request, f"Не удалось удалить акт: {exc}")
             if wants_partial:
                 return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+            messages.error(request, f"Не удалось удалить акт: {exc}")
             if return_to_project_review:
                 return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fallback_fragment)
             return self.redirect_to_master(batch=batch, step=2, fragment=fallback_fragment)
-        except Exception as exc:
-            messages.error(request, f"Ошибка удаления акта: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка удаления акта")
             if wants_partial:
-                return JsonResponse({"ok": False, "error": str(exc)}, status=400)
+                return JsonResponse({"ok": False, "error": "Ошибка удаления акта. Проверьте результат перед повтором."}, status=500)
+            messages.error(request, "Ошибка удаления акта. Проверьте результат перед повтором.")
             if return_to_project_review:
                 return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fallback_fragment)
             return self.redirect_to_master(batch=batch, step=2, fragment=fallback_fragment)
 
-        source_label = "manual" if source == DocumentBatchActSource.MANUAL else "auto"
+        if wants_partial:
+            return self.render_project_review_partial(request=request, batch=batch, project_id=project_id)
+        source_label = "добавлен вручную" if source == DocumentBatchActSource.MANUAL else "добавлен автоматически"
         messages.success(
             request,
             f"Акт №{act_number} удалён из проекта {project_code} ({source_label}).",
         )
-        if wants_partial:
-            return self.render_project_review_partial(request=request, batch=batch, project_id=project_id)
         if return_to_project_review:
             return self.redirect_to_project_review(batch=batch, project_id=project_id, fragment=fallback_fragment)
         return self.redirect_to_master(batch=batch, step=2, fragment=fallback_fragment)
@@ -2641,8 +2647,9 @@ class DocumentBatchRemoveProjectView(DocumentBatchStep2BaseActionView):
         except DocumentBatchEditingValidationError as exc:
             messages.error(request, f"Не удалось удалить шифр: {exc}")
             return self.redirect_to_master(batch=batch, step=2)
-        except Exception as exc:
-            messages.error(request, f"Ошибка удаления шифра: {exc}")
+        except Exception:
+            logging.getLogger(__name__).exception("Ошибка удаления шифра")
+            messages.error(request, "Ошибка удаления шифра. Проверьте результат перед повтором.")
             return self.redirect_to_master(batch=batch, step=2)
 
         messages.success(

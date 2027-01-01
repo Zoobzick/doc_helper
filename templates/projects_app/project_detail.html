@@ -195,7 +195,7 @@
                                                 <form method="post"
                                                       action="{% url 'projects:project_revision_delete' rev.id %}"
                                                       class="d-inline"
-                                                      onsubmit="return confirm('Удалить эту версию проекта? Файл будет удалён без возможности восстановления.')">
+                                                      data-confirm="Удалить эту версию проекта? Файл будет удалён без возможности восстановления.">
                                                     {% csrf_token %}
                                                     <button type="submit"
                                                             class="btn btn-sm btn-outline-danger"
@@ -313,6 +313,7 @@
                 checkbox.addEventListener('change', function () {
                     const revisionId = this.dataset.revisionId;
                     const value = this.checked;
+                    checkbox.disabled = true;
 
                     fetch(`/projects/revision/${revisionId}/set-in-production/`, {
                         method: 'POST',
@@ -325,14 +326,16 @@
                         .then(resp => resp.json())
                         .then(data => {
                             if (!data.ok) {
-                                alert(data.error || 'Ошибка изменения статуса');
+                                window.showDocToast("Статус ревизии не изменён. Проверьте права доступа.", "error");
+                                checkbox.disabled = false;
                                 checkbox.checked = !value;
                             } else {
                                 window.location.reload();
                             }
                         })
                         .catch(() => {
-                            alert('Ошибка сети');
+                            window.showDocToast("Изменение статуса не подтверждено. Обновите страницу для проверки.", "error");
+                            checkbox.disabled = false;
                             checkbox.checked = !value;
                         });
                 });

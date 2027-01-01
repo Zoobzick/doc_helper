@@ -5,10 +5,9 @@ from django.shortcuts import render
 
 ERROR_CONTEXT = {
     400: {
-        "title": "Запрос помялся по дороге",
+        "title": "Некорректный запрос",
         "headline": "Запрос пришел в таком виде, что сервер вежливо отступил.",
-        "description": "Обновите страницу и попробуйте еще раз. Если ошибка повторится, лучше начать действие заново.",
-        "image": "assets/img/errors/error-404.png",
+        "description": "Вернитесь к форме и проверьте заполненные поля.",
         "tone": "warning",
         "primary_label": "На главную",
         "primary_icon": "bi-house-door",
@@ -18,9 +17,9 @@ ERROR_CONTEXT = {
         "secondary_action": "back",
     },
     403: {
-        "title": "Доступ не выдали",
+        "title": "Доступ ограничен",
         "headline": "Дверь закрыта, ключи у администратора.",
-        "description": "У вас нет доступа к этой странице. Если это ошибка - обратитесь к администратору.",
+        "description": "У вас нет доступа к этой странице. Если доступ нужен для работы, обратитесь к администратору.",
         "image": "assets/img/errors/error-403.png",
         "tone": "warning",
         "primary_label": "На главную",
@@ -31,9 +30,9 @@ ERROR_CONTEXT = {
         "secondary_action": "back",
     },
     404: {
-        "title": "Не нашли",
+        "title": "Страница не найдена",
         "headline": "Кажется, этой страницы нет даже в параллельной вселенной.",
-        "description": "Мы все проверили - пусто. Попробуйте поискать что-то другое.",
+        "description": "Проверьте адрес или найдите документ в реестре.",
         "image": "assets/img/errors/error-404.png",
         "tone": "info",
         "primary_label": "На главную",
@@ -44,9 +43,9 @@ ERROR_CONTEXT = {
         "secondary_action": "back",
     },
     500: {
-        "title": "Сервер прилег",
+        "title": "Ошибка сервера",
         "headline": "Сервер споткнулся и упал, но скоро встанет.",
-        "description": "Что-то пошло не так на нашей стороне. Мы уже чиним, а вы пока попробуйте позже.",
+        "description": "Не удалось открыть страницу. Повторите попытку через несколько минут.",
         "image": "assets/img/errors/error-500.png",
         "tone": "danger",
         "primary_label": "Попробовать снова",
@@ -59,12 +58,22 @@ ERROR_CONTEXT = {
 }
 
 
-def _render_error(request, status: int):
+def _render_error(request, status: int, **overrides):
     context = {
         "status_code": status,
         **ERROR_CONTEXT[status],
+        **overrides,
     }
-    return render(request, "errors/status.html", context, status=status)
+    if request.method not in {"GET", "HEAD"} and status in {400, 500}:
+        context.update(
+            show_guidance=True,
+            description="Сохранение не подтверждено. Проверьте результат в реестре перед повторной отправкой.",
+            primary_action=None, primary_href="/", primary_label="На главную", primary_icon="bi-house-door",
+            secondary_action="back", secondary_label="Назад", secondary_icon="bi-arrow-left",
+        )
+    response = render(request, "errors/status.html", context, status=status)
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 def bad_request(request, exception=None):
@@ -84,4 +93,7 @@ def server_error(request):
 
 
 def csrf_failure(request, reason=""):
-    return _render_error(request, 403)
+    return _render_error(
+        request, 403, title="Не удалось проверить сеанс", headline="Форма не отправлена.", show_guidance=True,
+        description="Вернитесь к форме и скопируйте введённые данные. Обновите страницу и войдите снова, если потребуется.",
+    )

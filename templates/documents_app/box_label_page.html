@@ -170,6 +170,7 @@
     const execArr = Array.from(selectedExec.values());
     const workArr = Array.from(selectedWork.values());
 
+    searchInput.setCustomValidity("");
     document.getElementById("exec_ids_input").value = execArr.map(x => x.id).join(",");
     document.getElementById("work_ids_input").value = workArr.map(x => x.id).join(",");
 
@@ -280,7 +281,8 @@
 
     if (!execCsv && !workCsv) {
       e.preventDefault();
-      alert("Выбери хотя бы один проект (ИД или РД).");
+      searchInput.setCustomValidity("Выберите хотя бы один проект ИД или РД.");
+      searchInput.reportValidity();
     }
   });
 

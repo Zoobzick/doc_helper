@@ -20,7 +20,7 @@
                     <div class="text-muted">
                         Архив включает dump базы данных и файлы из хранилища приложения.
                     </div>
-                    <form method="post" action="{% url 'backup_app:backup_create' %}">
+                    <form data-save method="post" action="{% url 'backup_app:backup_create' %}">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-primary" {% if has_running_backup %}disabled{% endif %}>
                             <i class="bi bi-archive me-1"></i>Создать бэкап
@@ -96,10 +96,10 @@
                                         </a>
                                     {% endif %}
                                     {% if backup.can_delete %}
-                                        <form method="post"
+                                        <form data-save method="post"
                                               action="{% if backup.db_id %}{% url 'backup_app:backup_delete' backup.db_id %}{% else %}{% url 'backup_app:backup_file_delete' backup.filename %}{% endif %}"
                                               class="d-inline"
-                                              onsubmit="return confirm('Удалить этот бэкап?');">
+                                              data-confirm="Удалить этот бэкап?">
                                             {% csrf_token %}
                                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                                 Удалить
@@ -127,7 +127,8 @@
     {{ block.super }}
     {% if has_running_backup %}
         <script>
-            window.setTimeout(function () {
+            window.setTimeout(function refresh() {
+                if (document.querySelector("#doc-confirm[open], form[aria-busy=true]")) return window.setTimeout(refresh, 5000);
                 window.location.reload();
             }, 5000);
         </script>

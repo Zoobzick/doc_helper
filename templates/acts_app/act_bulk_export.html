@@ -65,6 +65,7 @@
                     </div>
                 </form>
 
+                <p id="export-feedback" class="text-danger mt-2" role="alert" hidden></p>
                 <hr>
 
                 <div class="alert alert-info mb-0">
@@ -110,6 +111,12 @@
 
             const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
             let pollTimer = null;
+            const feedback = document.getElementById("export-feedback");
+            function report(message) {
+                feedback.textContent = message;
+                feedback.hidden = false;
+            }
+            form.addEventListener("input", () => { feedback.hidden = true; });
 
             function getCookie(name) {
                 const prefix = name + "=";
@@ -130,9 +137,11 @@
             });
 
             button.addEventListener("click", function () {
+                if (button.disabled || !form.reportValidity()) return;
+                feedback.hidden = true;
                 const actsCount = Number(form.dataset.actsCount || "0");
                 if (actsCount < 1) {
-                    alert("За выбранный период и фильтры акты не найдены. Архив не сформирован.");
+                    report("Нет актов для выгрузки. Измените условия и нажмите «Показать».");
                     return;
                 }
 
@@ -145,8 +154,11 @@
                 button.disabled = true;
 
                 if (pollTimer) window.clearInterval(pollTimer);
+                const deadline = Date.now() + 120000;
                 pollTimer = window.setInterval(function () {
-                    if (getCookie("bulk_export_download_done") !== token) return;
+                    const ready = getCookie("bulk_export_download_done") === token;
+                    if (!ready && Date.now() < deadline) return;
+                    if (!ready) report("Нет подтверждения выгрузки. Проверьте загрузки браузера перед повтором. Фильтры остались в форме.");
 
                     window.clearInterval(pollTimer);
                     pollTimer = null;

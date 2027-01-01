@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% load static %}
-{% block title %}Профиль и настройки — Doc Helper{% endblock %}
+{% block title %}Профиль и настройки — DocHelper{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'assets/css/profile_settings.css' %}">
 <div id="profile-settings">
@@ -16,7 +16,7 @@
 {% for section in sections %}<div class="setting-row module-row"><span class="setting-icon tone-blue"><i class="bi bi-sliders" aria-hidden="true"></i></span><div class="setting-copy"><h3>{{ section.title }}</h3><p>Поведение формы и параметры создания</p></div><button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="offcanvas" data-bs-target="#options-{{ section.id }}" aria-controls="options-{{ section.id }}">Настроить</button></div>
 <div class="offcanvas offcanvas-end settings-drawer" tabindex="-1" id="options-{{ section.id }}" aria-labelledby="title-{{ section.id }}" data-section="{{ section.id }}" data-errors="{% if section.form.errors %}1{% else %}0{% endif %}">
 <div class="offcanvas-header"><div class="d-flex align-items-center gap-3"><span class="setting-icon tone-blue"><i class="bi bi-sliders" aria-hidden="true"></i></span><div><h2 id="title-{{ section.id }}">{{ section.title }}</h2><p class="mb-0 text-muted small">Персональные настройки создания заявок</p></div></div><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Закрыть"></button></div>
-<form method="post" class="drawer-form">{% csrf_token %}<input type="hidden" name="section" value="{{ section.id }}">
+<form data-save method="post" class="drawer-form">{% csrf_token %}<input type="hidden" name="section" value="{{ section.id }}">
 <div class="offcanvas-body">{{ section.form.non_field_errors }}
 {% if section.form.groups %}{% for group in section.form.groups %}<fieldset class="drawer-group"><legend>{{ group.title }}</legend>{% for field in group.fields %}{% include 'authapp/settings_field.html' %}{% endfor %}</fieldset>{% endfor %}
 {% else %}{% for field in section.form %}{% include 'authapp/settings_field.html' %}{% endfor %}{% endif %}

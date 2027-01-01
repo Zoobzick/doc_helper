@@ -43,7 +43,7 @@
             {% endfor %}
           </datalist>
 
-          <form method="post" enctype="multipart/form-data" class="mt-3">
+          <form data-save method="post" enctype="multipart/form-data" class="mt-3">
             {% csrf_token %}
 
             {{ form.non_field_errors }}
