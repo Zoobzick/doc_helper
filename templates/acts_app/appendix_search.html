@@ -35,10 +35,10 @@
                 <form method="get" class="border rounded p-3 mb-3 bg-light">
                     <div class="row g-2 align-items-end">
                         <div class="col-12 col-xl-5">
-                            <label class="form-label">Поиск</label>
+                            <label class="form-label" for="appendix-query">Поиск</label>
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-search"></i></span>
-                                <input type="text"
+                                <input type="text" id="appendix-query"
                                        name="q"
                                        class="form-control"
                                        value="{{ q }}"
@@ -48,8 +48,8 @@
                         </div>
 
                         <div class="col-12 col-md-6 col-xl-3">
-                            <label class="form-label">Тип</label>
-                            <select name="source" class="form-select">
+                            <label class="form-label" for="appendix-source">Тип</label>
+                            <select name="source" id="appendix-source" class="form-select">
                                 {% for value,label in source_options %}
                                     <option value="{{ value }}" {% if source_selected == value %}selected{% endif %}>{{ label }}</option>
                                 {% endfor %}
@@ -57,8 +57,8 @@
                         </div>
 
                         <div class="col-12 col-md-6 col-xl-3">
-                            <label class="form-label">Проект</label>
-                            <select name="project" class="form-select">
+                            <label class="form-label" for="appendix-project">Проект</label>
+                            <select name="project" id="appendix-project" class="form-select">
                                 <option value="">Все проекты</option>
                                 {% for p in projects_for_filter %}
                                     <option value="{{ p.id }}" {% if project_selected == p.id|stringformat:"s" %}selected{% endif %}>

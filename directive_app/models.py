@@ -7,7 +7,7 @@ import uuid
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.files.storage import FileSystemStorage
+from .storage import DirectivesStorage
 from django.db import models
 
 from orgs_app.models import Organization, Person
@@ -33,10 +33,7 @@ class DirectiveType(models.TextChoices):
 
 # (directives_storage) — корень хранения именно для приказов/доверенностей:
 # физически: <BASE_ID_DIR>/Приказы/...
-directives_storage = FileSystemStorage(
-    location=str(settings.DIRECTIVE_DIR),  # settings.DIRECTIVE_DIR = BASE_ID_DIR / "Приказы"
-    base_url=None,
-)
+directives_storage = DirectivesStorage()
 
 _INVALID_CHARS_RE = re.compile(r'[<>:"/\\|?*\n\r\t]')
 
@@ -184,8 +181,8 @@ class DirectiveShareLink(models.Model):
     class Meta:
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["token", "expires_at"]),
-            models.Index(fields=["directive", "expires_at"]),
+            models.Index(fields=["token", "expires_at"], name="directive_a_token_1f844a_idx"),
+            models.Index(fields=["directive", "expires_at"], name="directive_a_directi_e3f41d_idx"),
         ]
 
     def __str__(self) -> str:

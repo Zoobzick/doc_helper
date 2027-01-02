@@ -153,7 +153,7 @@
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-search"></i></span>
                                     <input type="text"
-                                           name="q"
+                                           name="q" aria-label="Поиск протоколов"
                                            class="form-control"
                                            value="{{ q }}"
                                            placeholder="Поиск: № протокола, дата, № акта, шифр проекта, текст…"
@@ -162,7 +162,7 @@
                             </div>
 
                             <div class="col-12 col-lg-5">
-                                <select name="project" class="form-select">
+                                <select name="project" class="form-select" aria-label="Проект">
                                     <option value="">Проект (все)</option>
                                     {% for p in projects_for_filter %}
                                         <option value="{{ p.id }}"

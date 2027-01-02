@@ -235,6 +235,8 @@ class AookProtocolItemForm(forms.ModelForm):
         if "document_date" in self.fields:
             force_iso_date_field(self.fields["document_date"])
         self.fields["sheets_count"].required = False
+        for field in self.fields.values():
+            field.widget.attrs["aria-label"] = f"Протокол — {field.label}"
         _bootstrapify(self)
 
     def clean(self):
@@ -261,6 +263,8 @@ class AookManualSourceActForm(forms.ModelForm):
         if "document_date" in self.fields:
             force_iso_date_field(self.fields["document_date"])
         self.fields["document_name"].required = False
+        for field in self.fields.values():
+            field.widget.attrs["aria-label"] = f"Исходный акт — {field.label}"
         if not self.instance.pk:
             self.fields["document_name"].initial = self.fields["document_name"].initial or "Акт освидетельствования скрытых работ"
         _bootstrapify(self)

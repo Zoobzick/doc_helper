@@ -172,8 +172,8 @@ class PassportShareLink(models.Model):
     class Meta:
         ordering = ["-created_at"]
         indexes = [
-            models.Index(fields=["token", "expires_at"]),
-            models.Index(fields=["passport", "expires_at"]),
+            models.Index(fields=["token", "expires_at"], name="passports_a_token_f58211_idx"),
+            models.Index(fields=["passport", "expires_at"], name="passports_a_passpor_098a38_idx"),
         ]
 
     def __str__(self) -> str:

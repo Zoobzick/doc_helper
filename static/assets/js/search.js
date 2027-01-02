@@ -5,6 +5,7 @@
     const input = dialog.querySelector('input');
     const results = dialog.querySelector('#ds-results');
     const message = dialog.querySelector('.ds-message');
+    const selection = dialog.querySelector('.ds-selection');
     const back = dialog.querySelector('.ds-back');
     const forget = dialog.querySelector('.ds-forget');
     const storageKey = 'doc-helper:search:' + dialog.dataset.user;
@@ -56,9 +57,14 @@
         return element;
     }
 
-    function select(item) {
+    function select(item, announce = false) {
         active?.classList.remove('ds-current');
         active = item;
+        if (selection) {
+            selection.textContent = announce && item
+                ? (item.innerText || item.textContent).trim().replace(/\s+/g, ' ')
+                : '';
+        }
         if (active) {
             active.classList.add('ds-current');
             active.scrollIntoView({block: 'nearest'});
@@ -198,7 +204,7 @@
             const items = [...results.querySelectorAll('a,button')];
             const index = items.indexOf(active);
             const next = event.key === 'ArrowDown' ? index + 1 : (index <= 0 ? items.length - 1 : index - 1);
-            select(items[next % items.length]);
+            if (items.length) select(items[next % items.length], true);
         }
     });
     dialog.addEventListener('keydown', event => {
